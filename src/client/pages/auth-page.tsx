@@ -550,3 +550,14 @@ export function ResetPasswordPage() {
     </AuthLayout>
   );
 }
+              Сохранить пароль
+            </button>
+          </form>
+        )}
+        <small className="auth-switch">
+          <Link to="/sign-in">Перейти ко входу</Link>
+        </small>
+      </div>
+    </AuthLayout>
+  );
+}
