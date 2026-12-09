@@ -166,8 +166,7 @@ export function ForgotPasswordPage() {
                 <input autoComplete="email" onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" required type="email" value={email} />
               </div>
             </label>
-            {error && <div className="auth-error">{error}</div>}
-            <button className="button button-dark auth-submit" disabled={submitting} type="submit">
+            <button className="button button-dark auth-submit" disabled={submitting} type="submit">{error && <div className="auth-error">{error}</div>}
               {submitting ? <LoaderCircle className="spin" size={17} /> : <Send size={17} />} Отправить ссылку
             </button>
           </form>
@@ -234,3 +233,12 @@ export function ResetPasswordPage() {
             </label>
             {error && <div className="auth-error">{error}</div>}
             <button className="button button-dark auth-submit" disabled={submitting} type="submit">
+              {submitting ? <LoaderCircle className="spin" size={17} /> : <ArrowRight size={17} />} Сохранить пароль
+            </button>
+          </form>
+        )}
+        <small className="auth-switch"><Link to="/sign-in">Перейти ко входу</Link></small>
+      </div>
+    </AuthLayout>
+  );
+}
