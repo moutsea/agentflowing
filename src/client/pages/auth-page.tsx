@@ -1,16 +1,6 @@
-import {
-  ArrowRight,
-  KeyRound,
-  LoaderCircle,
-  LockKeyhole,
-  Mail,
-  Send,
-  Sparkles,
-  UserRound,
-} from "lucide-react";
+import { ArrowRight, KeyRound, LoaderCircle, LockKeyhole, Mail, Send, Sparkles, UserRound } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
-
 import { authClient } from "../auth-client";
 import { LanguageSwitcher } from "../components/language-switcher";
 
@@ -31,9 +21,7 @@ function AuthLayout({ children }: { children: ReactNode }) {
       <section className="auth-story">
         <div className="auth-brand-row">
           <Link to="/" className="mir-brand">
-            <span className="mir-logo-icon">
-              <Sparkles size={20} fill="currentColor" />
-            </span>
+            <span className="mir-logo-icon"><Sparkles size={20} fill="currentColor" /></span>
             <span className="mir-brand-name">AI Мир</span>
           </Link>
           <LanguageSwitcher />
@@ -41,10 +29,7 @@ function AuthLayout({ children }: { children: ReactNode }) {
         <div className="auth-story-copy">
           <span className="eyebrow">ВСЕ НЕЙРОСЕТИ В ОДНОМ МЕСТЕ</span>
           <h1>Твой мир возможностей с ИИ.</h1>
-          <p>
-            Создавайте изображения, видео, фото и тексты, общайтесь с умным
-            чатом и переводите на любые языки.
-          </p>
+          <p>Создавайте изображения, видео, фото и тексты, общайтесь с умным чатом и переводите на любые языки.</p>
         </div>
         <div className="auth-proof">
           <span>6 ИИ-инструментов</span>
@@ -56,6 +41,7 @@ function AuthLayout({ children }: { children: ReactNode }) {
     </main>
   );
 }
+
 export function AuthPage({ mode }: { mode: AuthMode }) {
   const location = useLocation();
   const navigate = useNavigate();
@@ -68,9 +54,7 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
   const isSignUp = mode === "sign-up";
   const redirectTo = safeRedirect(location.search);
 
-  if (!isPending && session?.user) {
-    return <Navigate to={redirectTo} replace />;
-  }
+  if (!isPending && session?.user) return <Navigate to={redirectTo} replace />;
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -95,31 +79,17 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
   return (
     <AuthLayout>
       <div className="auth-form-card">
-        <span className="auth-lock">
-          <LockKeyhole size={18} />
-        </span>
+        <span className="auth-lock"><LockKeyhole size={18} /></span>
         <span className="eyebrow">{isSignUp ? "СОЗДАНИЕ АККАУНТА" : "С ВОЗВРАЩЕНИЕМ"}</span>
         <h2>{isSignUp ? "Начните бесплатно" : "Вход в AI Мир"}</h2>
-        <p>
-          {isSignUp
-            ? "Личное рабочее пространство и бонусы создадутся автоматически."
-            : "Войдите, чтобы продолжить работу."}
-        </p>
-
+        <p>{isSignUp ? "Личное рабочее пространство и бонусы создадутся автоматически." : "Войдите, чтобы продолжить работу."}</p>
         <form className="auth-form" onSubmit={submit}>
           {isSignUp && (
             <label>
               <span>Ваше имя</span>
               <div>
                 <UserRound size={16} />
-                <input
-                  autoComplete="name"
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Например, Анна"
-                  required
-                  type="text"
-                  value={name}
-                />
+                <input autoComplete="name" onChange={(e) => setName(e.target.value)} placeholder="Например, Анна" required type="text" value={name} />
               </div>
             </label>
           )}
@@ -127,34 +97,17 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
             <span>Электронная почта (Email)</span>
             <div>
               <Mail size={16} />
-              <input
-                autoComplete="email"
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="name@example.com"
-                required
-                type="email"
-                value={email}
-              />
+              <input autoComplete="email" onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" required type="email" value={email} />
             </div>
           </label>
           <label>
             <span className="auth-label-row">
               <span>Пароль</span>
-              {!isSignUp && (
-                <Link to={authRoute("/forgot-password", redirectTo)}>Забыли пароль?</Link>
-              )}
+              {!isSignUp && <Link to={authRoute("/forgot-password", redirectTo)}>Забыли пароль?</Link>}
             </span>
             <div>
               <LockKeyhole size={16} />
-              <input
-                autoComplete={isSignUp ? "new-password" : "current-password"}
-                minLength={8}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Минимум 8 символов"
-                required
-                type="password"
-                value={password}
-              />
+              <input autoComplete={isSignUp ? "new-password" : "current-password"} minLength={8} onChange={(e) => setPassword(e.target.value)} placeholder="Минимум 8 символов" required type="password" value={password} />
             </div>
           </label>
           {error && <div className="auth-error">{error}</div>}
@@ -163,17 +116,15 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
             {isSignUp ? "Создать аккаунт бесплатно" : "Войти"}
           </button>
         </form>
-
         <small className="auth-switch">
           {isSignUp ? "Уже есть аккаунт?" : "Впервые в AI Мир?"}{" "}
-          <Link to={authRoute(isSignUp ? "/sign-in" : "/sign-up", redirectTo)}>
-            {isSignUp ? "Войти" : "Создать аккаунт"}
-          </Link>
+          <Link to={authRoute(isSignUp ? "/sign-in" : "/sign-up", redirectTo)}>{isSignUp ? "Войти" : "Создать аккаунт"}</Link>
         </small>
       </div>
     </AuthLayout>
   );
 }
+
 export function ForgotPasswordPage() {
   const location = useLocation();
   const [email, setEmail] = useState("");
@@ -187,14 +138,8 @@ export function ForgotPasswordPage() {
     setError("");
     setSubmitting(true);
     try {
-      const result = await authClient.requestPasswordReset({
-        email: email.trim(),
-        redirectTo: "/reset-password",
-      });
-      if (result.error) {
-        setError(result.error.message || "Не удалось отправить письмо");
-        return;
-      }
+      const result = await authClient.requestPasswordReset({ email: email.trim(), redirectTo: "/reset-password" });
+      if (result.error) { setError(result.error.message || "Не удалось отправить письмо"); return; }
       setSent(true);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Не удалось отправить письмо");
@@ -206,9 +151,7 @@ export function ForgotPasswordPage() {
   return (
     <AuthLayout>
       <div className="auth-form-card">
-        <span className="auth-lock">
-          <Mail size={18} />
-        </span>
+        <span className="auth-lock"><Mail size={18} /></span>
         <span className="eyebrow">ВОССТАНОВЛЕНИЕ ДОСТУПА</span>
         <h2>Сброс пароля</h2>
         <p>Введите ваш email, и мы отправим ссылку для сброса пароля.</p>
@@ -220,26 +163,16 @@ export function ForgotPasswordPage() {
               <span>Электронная почта (Email)</span>
               <div>
                 <Mail size={16} />
-                <input
-                  autoComplete="email"
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="name@example.com"
-                  required
-                  type="email"
-                  value={email}
-                />
+                <input autoComplete="email" onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" required type="email" value={email} />
               </div>
             </label>
             {error && <div className="auth-error">{error}</div>}
             <button className="button button-dark auth-submit" disabled={submitting} type="submit">
-              {submitting ? <LoaderCircle className="spin" size={17} /> : <Send size={17} />}
-              Отправить ссылку
+              {submitting ? <LoaderCircle className="spin" size={17} /> : <Send size={17} />} Отправить ссылку
             </button>
           </form>
         )}
-        <small className="auth-switch">
-          <Link to={authRoute("/sign-in", redirectTo)}>Вернуться ко входу</Link>
-        </small>
+        <small className="auth-switch"><Link to={authRoute("/sign-in", redirectTo)}>Вернуться ко входу</Link></small>
       </div>
     </AuthLayout>
   );
@@ -258,18 +191,12 @@ export function ResetPasswordPage() {
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     setError("");
-    if (password !== confirmPassword) {
-      setError("Пароли не совпадают");
-      return;
-    }
+    if (password !== confirmPassword) { setError("Пароли не совпадают"); return; }
     if (!token) return;
     setSubmitting(true);
     try {
       const result = await authClient.resetPassword({ newPassword: password, token });
-      if (result.error) {
-        setError(result.error.message || "Не удалось обновить пароль");
-        return;
-      }
+      if (result.error) { setError(result.error.message || "Не удалось обновить пароль"); return; }
       setComplete(true);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Не удалось обновить пароль");
@@ -281,9 +208,7 @@ export function ResetPasswordPage() {
   return (
     <AuthLayout>
       <div className="auth-form-card">
-        <span className="auth-lock">
-          <KeyRound size={18} />
-        </span>
+        <span className="auth-lock"><KeyRound size={18} /></span>
         <span className="eyebrow">ВОССТАНОВЛЕНИЕ ДОСТУПА</span>
         <h2>Новый пароль</h2>
         <p>Придумайте новый пароль (минимум 8 символов).</p>
@@ -297,43 +222,15 @@ export function ResetPasswordPage() {
               <span>Новый пароль</span>
               <div>
                 <LockKeyhole size={16} />
-                <input
-                  autoComplete="new-password"
-                  minLength={8}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Минимум 8 символов"
-                  required
-                  type="password"
-                  value={password}
-                />
+                <input autoComplete="new-password" minLength={8} onChange={(e) => setPassword(e.target.value)} placeholder="Минимум 8 символов" required type="password" value={password} />
               </div>
             </label>
             <label>
               <span>Повторите пароль</span>
               <div>
                 <LockKeyhole size={16} />
-                <input
-                  autoComplete="new-password"
-                  minLength={8}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="Повторите пароль"
-                  required
-                  type="password"
-                  value={confirmPassword}
-                />
+                <input autoComplete="new-password" minLength={8} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="Повторите пароль" required type="password" value={confirmPassword} />
               </div>
             </label>
             {error && <div className="auth-error">{error}</div>}
             <button className="button button-dark auth-submit" disabled={submitting} type="submit">
-              {submitting ? <LoaderCircle className="spin" size={17} /> : <ArrowRight size={17} />}
-              Сохранить пароль
-            </button>
-          </form>
-        )}
-        <small className="auth-switch">
-          <Link to="/sign-in">Перейти ко входу</Link>
-        </small>
-      </div>
-    </AuthLayout>
-  );
-}
