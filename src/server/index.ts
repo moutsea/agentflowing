@@ -39,8 +39,15 @@ export { MonetizedAgent };
 export const app = new Hono<AppContext>();
 
 app.use("*", observeRequest);
-app.use("*", secureHeaders());
-
+app.use(
+  "*",
+  secureHeaders({
+    permissionsPolicy: {
+      microphone: ["self"],
+      camera: ["self"],
+    },
+  }),
+);
 app.use("/api/auth/*", async (context, next) => {
   if (context.req.method === "POST") {
     await enforceRateLimit({
