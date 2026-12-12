@@ -293,23 +293,14 @@ function AgentConversation({ chat }: { chat: ChatDetail }) {
     utterance.onerror = () => setIsSpeaking(false);
     window.speechSynthesis.speak(utterance);
   }, []);
-    const startListening = useCallback(async () => {
+    
+  const startListening = useCallback(() => {
     const SpeechRecognition =
       typeof window !== "undefined"
         ? (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
         : null;
     if (!SpeechRecognition) {
-      setCallBanner("Откройте сайт в обычном браузере Chrome или Safari — встроенный браузер не поддерживает голос.");
-      return;
-    }
-
-    try {
-      if (navigator?.mediaDevices?.getUserMedia) {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        stream.getTracks().forEach((t) => t.stop());
-      }
-    } catch {
-      setCallBanner("Доступ к микрофону запрещён. Разрешите микрофон в настройках браузера.");
+      setCallBanner("Браузер не поддерживает голосовой ввод. Откройте сайт в Google Chrome.");
       return;
     }
 
@@ -326,12 +317,13 @@ function AgentConversation({ chat }: { chat: ChatDetail }) {
     recognition.onend = () => setIsListening(false);
     recognition.onerror = (event: any) => {
       setIsListening(false);
-      if (event?.error === "not-allowed") {
-        setCallBanner("Доступ к микрофону запрещён в браузере.");
-      } else if (event?.error === "no-speech") {
-        setCallBanner("Тишина — нажмите на микрофон и скажите фразу громче.");
-      } else if (event?.error && event.error !== "aborted") {
-        setCallBanner(`Ошибка микрофона: ${event.error}`);
+      const errCode = event?.error || "unknown";
+      if (errCode === "not-allowed" || errCode === "service-not-allowed") {
+        setCallBanner("Разрешите микрофон: Настройки Chrome (⋮) → Настройки сайтов → Микрофон.");
+      } else if (errCode === "no-speech") {
+        setCallBanner("Тишина — нажмите на микрофон и говорите громче.");
+      } else {
+        setCallBanner(`Ошибка голоса (${errCode}). Попробуйте обновить страницу.`);
       }
     };
     recognition.onresult = (event: any) => {
@@ -348,7 +340,9 @@ function AgentConversation({ chat }: { chat: ChatDetail }) {
     recognitionRef.current = recognition;
     try {
       recognition.start();
-    } catch {}
+    } catch (e) {
+      setCallBanner("Нажмите на микрофон ещё раз, чтобы начать запись.");
+    }
   }, [handleVoiceOrTextCommand, sendMessage]);
 
   useEffect(() => {
@@ -363,7 +357,7 @@ function AgentConversation({ chat }: { chat: ChatDetail }) {
       }
       return;
     }
-    void startListening();
+    startListening();
     const timer = window.setInterval(() => setCallSeconds((s) => s + 1), 1000);
     return () => window.clearInterval(timer);
   }, [startListening, voiceCallOpen]);
