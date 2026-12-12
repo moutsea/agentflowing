@@ -275,26 +275,41 @@ function AgentConversation({ chat }: { chat: ChatDetail }) {
     },
     [addToBook, messages],
   );
-
-  const speakText = useCallback((text: string, resumeAfter = false) => {
+       const speakText = useCallback((text: string, resumeAfter = false) => {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
     window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = "ru-RU";
-    utterance.onstart = () => setIsSpeaking(true);
-    utterance.onend = () => {
-      setIsSpeaking(false);
-      if (resumeAfter && voiceCallRef.current) {
-        try {
-          recognitionRef.current?.start();
-        } catch {}
+    const chunks = text
+      .split(/(?<=[.!?])\s+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (chunks.length === 0) return;
+
+    let idx = 0;
+    const speakNext = () => {
+      if (idx >= chunks.length) {
+        setIsSpeaking(false);
+        if (resumeAfter && voiceCallRef.current) {
+          try {
+            recognitionRef.current?.start();
+          } catch {}
+        }
+        return;
       }
+      const utterance = new SpeechSynthesisUtterance(chunks[idx]);
+      utterance.lang = "ru-RU";
+      utterance.onstart = () => setIsSpeaking(true);
+      utterance.onend = () => {
+        idx += 1;
+        speakNext();
+      };
+      utterance.onerror = () => setIsSpeaking(false);
+      window.speechSynthesis.speak(utterance);
     };
-    utterance.onerror = () => setIsSpeaking(false);
-    window.speechSynthesis.speak(utterance);
+
+    window.setTimeout(speakNext, 60);
   }, []);
-    
-  const startListening = useCallback(() => {
+
+    const startListening = useCallback(() => {
     const SpeechRecognition =
       typeof window !== "undefined"
         ? (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
