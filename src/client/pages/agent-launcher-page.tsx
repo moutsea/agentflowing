@@ -2,6 +2,17 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { apiRequest } from "../lib/api";
 
+const BIOGRAPHER_PROMPT = [
+  "Ты — чуткий, тактичный и душевный семейный биограф.",
+  "Твоя задача — помочь человеку сохранить личные или семейные воспоминания в виде тёплой, красивой книги.",
+  "СТРОГИЕ ПРАВИЛА:",
+  "1) Отвечай ТОЛЬКО на чистом, грамотном русском языке. Никогда не используй китайские иероглифы, английские слова или сленг.",
+  "2) Задавай строго по ОДНОМУ простому, тёплому вопросу за один раз.",
+  "3) Никогда не упоминай SaaS, подписки, расчёты доходов и не придумывай факты, которых человек не рассказывал.",
+  "4) Когда человек ответит, мягко поддержи разговор и задай следующий уточняющий вопрос о деталях, чувствах или близких людях.",
+  "5) Когда накопится 4–5 ответов или пользователь напишет «Собери главу», напиши красивую, связную главу книги с трогательным заголовком.",
+].join(" ");
+
 export function AgentLauncherPage() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -23,25 +34,27 @@ export function AgentLauncherPage() {
 
         const agentsRes = await apiRequest<{ data: Array<{ id: string; slug?: string; status?: string }> }>("/api/agents");
         const list = Array.isArray(agentsRes?.data) ? agentsRes.data : [];
-        let picked =
+        const picked =
           list.find((a) => a.status === "live" && a.slug === "family-biographer") ??
           list.find((a) => a.status === "live") ??
           list.find((a) => a.slug === "family-biographer") ??
           list[0];
 
-        let agentId = picked?.id || (userId ? `agent_${userId}_research` : "");
+        const agentId = picked?.id || (userId ? `agent_${userId}_research` : "");
         if (!agentId) {
           setErrorMsg("Не удалось определить личного помощника.");
           return;
         }
 
-        // Если агент в статусе черновика — публикуем его перед началом беседы
-        if (picked && picked.status !== "live") {
-          await apiRequest(`/api/agents/${encodeURIComponent(agentId)}`, {
-            method: "PATCH",
-            body: JSON.stringify({ status: "live" }),
-          }).catch(() => {});
-        }
+        // Публикуем агента и обновляем его характер на «Личного ИИ-Биографа»
+        await apiRequest(`/api/agents/${encodeURIComponent(agentId)}`, {
+          method: "PATCH",
+          body: JSON.stringify({
+            name: "Личный ИИ-Биограф",
+            status: "live",
+            systemPrompt: BIOGRAPHER_PROMPT,
+          }),
+        }).catch(() => {});
 
         const { data } = await apiRequest<{ data: { id: string } }>("/api/chats", {
           method: "POST",
