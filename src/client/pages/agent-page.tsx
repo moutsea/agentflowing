@@ -309,54 +309,76 @@ function AgentConversation({ chat }: { chat: ChatDetail }) {
     window.setTimeout(speakNext, 60);
   }, []);
 
-    const startListening = useCallback(() => {
-    const SpeechRecognition =
-      typeof window !== "undefined"
-        ? (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
-        : null;
-    if (!SpeechRecognition) {
-      setCallBanner("Браузер не поддерживает голосовой ввод. Откройте сайт в Google Chrome.");
+      const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+      const audioChunksRef = useRef<Blob[]>([]);
+
+      const startListening = useCallback(async () => {
+    // Если уже идёт запись — останавливаем и отправляем на расшифровку
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state === "recording") {
+      mediaRecorderRef.current.stop();
+      return;
+    }
+
+    if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
+      setCallBanner("Запись голоса не поддерживается в этом окне. Откройте сайт в Chrome.");
       return;
     }
 
     try {
-      recognitionRef.current?.stop();
-    } catch {}
+      setCallBanner("");
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const recorder = new MediaRecorder(stream);
+      audioChunksRef.current = [];
 
-    setCallBanner("");
-    const recognition = new SpeechRecognition();
-    recognition.lang = "ru-RU";
-    recognition.interimResults = false;
-    recognition.maxAlternatives = 1;
-    recognition.onstart = () => setIsListening(true);
-    recognition.onend = () => setIsListening(false);
-    recognition.onerror = (event: any) => {
+      recorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) audioChunksRef.current.push(e.data);
+      };
+
+      recorder.onstart = () => {
+        setIsListening(true);
+        setCallBanner("Говорите… Нажмите на микрофон ещё раз, чтобы отправить");
+      };
+
+      recorder.onstop = async () => {
+        setIsListening(false);
+        stream.getTracks().forEach((t) => t.stop());
+        const blob = new Blob(audioChunksRef.current, { type: recorder.mimeType || "audio/webm" });
+        if (blob.size < 400) {
+          setCallBanner("Запись слишком короткая. Попробуйте ещё раз.");
+          return;
+        }
+        setCallBanner("Распознаю голос…");
+        try {
+          const form = new FormData();
+          form.append("audio", blob, "voice.webm");
+          const res = await fetch("/api/voice/transcribe", {
+            method: "POST",
+            body: form,
+            credentials: "same-origin",
+          });
+          const json = (await res.json().catch(() => ({}))) as { data?: { text?: string }; error?: { message?: string } };
+          const transcript = (json?.data?.text ?? "").trim();
+          if (!transcript) {
+            setCallBanner(json?.error?.message || "Не удалось разобрать речь. Скажите чуть громче.");
+            return;
+          }
+          setCallBanner(`Вы сказали: «${transcript}»`);
+          handleVoiceOrTextCommand(transcript);
+          if (voiceCallRef.current) {
+            void sendMessage({ role: "user", parts: [{ type: "text", text: transcript }] });
+          } else {
+            setInput((prev) => (prev ? `${prev} ${transcript}` : transcript));
+          }
+        } catch {
+          setCallBanner("Ошибка связи при расшифровке голоса.");
+        }
+      };
+
+      mediaRecorderRef.current = recorder;
+      recorder.start();
+    } catch {
       setIsListening(false);
-      const errCode = event?.error || "unknown";
-      if (errCode === "not-allowed" || errCode === "service-not-allowed") {
-        setCallBanner("Разрешите микрофон: Настройки Chrome (⋮) → Настройки сайтов → Микрофон.");
-      } else if (errCode === "no-speech") {
-        setCallBanner("Тишина — нажмите на микрофон и говорите громче.");
-      } else {
-        setCallBanner(`Ошибка голоса (${errCode}). Попробуйте обновить страницу.`);
-      }
-    };
-    recognition.onresult = (event: any) => {
-      const transcript = event?.results?.[0]?.[0]?.transcript?.trim() ?? "";
-      if (!transcript) return;
-      setCallBanner(`Вы сказали: «${transcript}»`);
-      handleVoiceOrTextCommand(transcript);
-      if (voiceCallRef.current) {
-        void sendMessage({ role: "user", parts: [{ type: "text", text: transcript }] });
-      } else {
-        setInput((prev) => (prev ? `${prev} ${transcript}` : transcript));
-      }
-    };
-    recognitionRef.current = recognition;
-    try {
-      recognition.start();
-    } catch (e) {
-      setCallBanner("Нажмите на микрофон ещё раз, чтобы начать запись.");
+      setCallBanner("Разрешите микрофон в настройках браузера или телефона.");
     }
   }, [handleVoiceOrTextCommand, sendMessage]);
 
@@ -364,20 +386,21 @@ function AgentConversation({ chat }: { chat: ChatDetail }) {
     if (!voiceCallOpen) {
       setCallSeconds(0);
       setCallBanner("");
-      try {
-        recognitionRef.current?.stop();
-      } catch {}
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state === "recording") {
+        try {
+          mediaRecorderRef.current.stop();
+        } catch {}
+      }
       if (typeof window !== "undefined" && "speechSynthesis" in window) {
         window.speechSynthesis.cancel();
       }
       return;
     }
-    startListening();
     const timer = window.setInterval(() => setCallSeconds((s) => s + 1), 1000);
     return () => window.clearInterval(timer);
-  }, [startListening, voiceCallOpen]);
+  }, [voiceCallOpen]);
 
-  useEffect(() => {
+    useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
     if (previousStatus.current !== "ready" && status === "ready") {
       const lastAssistant = [...messages].reverse().find((m) => m.role === "assistant");
@@ -401,26 +424,53 @@ function AgentConversation({ chat }: { chat: ChatDetail }) {
     }
   }, [connected, handleVoiceOrTextCommand, sendMessage]);
 
-  const submit = async (event: FormEvent) => {
+    const [photoDescription, setPhotoDescription] = useState("");
+    const submit = async (event: FormEvent) => {
     event.preventDefault();
     const text = input.trim();
     if ((!text && selectedAttachmentIds.length === 0) || isStreaming) return;
     setInput("");
     setUploadedPhotoName("");
     setSelectedAttachmentIds([]);
+    const desc = photoDescription;
+    setPhotoDescription("");
     if (text) handleVoiceOrTextCommand(text);
-    await sendMessage({ role: "user", parts: [{ type: "text", text: text || "Прикреплённый файл" }] });
+
+    const finalPrompt = desc
+      ? `${text || "Посмотри на это фото и задай вопрос для моей книги воспоминаний."}\n\n[Прикреплённое фото: ${desc}]`
+      : text;
+
+    await sendMessage({ role: "user", parts: [{ type: "text", text: finalPrompt }] });
   };
 
   const handlePhotoPick = async (files: FileList | null) => {
     const file = files?.[0];
     setShowPlusMenu(false);
     if (!file) return;
-    setUploadedPhotoName(file.name);
+    setUploadedPhotoName(`Анализирую фото: ${file.name}…`);
     setSelectedAttachmentIds([file.name]);
-  };
 
-   const copyMessage = async (message: UIMessage) => {
+    if (file.type.startsWith("image/")) {
+      try {
+        const form = new FormData();
+        form.append("image", file);
+        const res = await fetch("/api/media/describe", {
+          method: "POST",
+          body: form,
+          credentials: "same-origin",
+        });
+        const json = (await res.json().catch(() => ({}))) as { data?: { description?: string } };
+        const desc = (json?.data?.description ?? "").trim();
+        if (desc) {
+          setPhotoDescription(desc);
+          setUploadedPhotoName(`Фото готово: ${file.name}`);
+          return;
+        }
+      } catch {}
+    }
+    setUploadedPhotoName(file.name);
+  };
+    const copyMessage = async (message: UIMessage) => {
     const text = getMessageText(message);
     if (!text) return;
     await navigator.clipboard.writeText(text);
