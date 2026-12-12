@@ -542,13 +542,13 @@ function AgentConversation({ chat }: { chat: ChatDetail }) {
  return (
     <div
       style={{
-        minHeight: "100vh",
+        height: "100dvh",
         background: "linear-gradient(180deg, #e8f4ff 0%, #f3efff 100%)",
         color: "#111827",
         display: "flex",
         flexDirection: "column",
         position: "relative",
-        overflowX: "hidden",
+        overflow: "hidden",
       }}
     >
       {menuOpen && (
@@ -947,8 +947,9 @@ function AgentConversation({ chat }: { chat: ChatDetail }) {
       </header>
 
       <main
-        style={{
+        style={{ 
           flex: 1,
+          overflowY: "auto",
           width: "100%",
           maxWidth: "740px",
           margin: "0 auto",
