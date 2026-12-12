@@ -82,6 +82,71 @@ app.route("/api/billing/coupons", couponRoutes);
 // only writer here. Both analytics routers must be registered before
 // `/api` + workspaceRoutes, whose catch-all `requireAuth` would answer 401 first.
 app.route("/api/analytics", analyticsRoutes);
+app.post("/api/voice/transcribe", async (context) => {
+  const auth = createAuth(context.env);
+  const sessionResult = await auth.api.getSession({ headers: context.req.raw.headers });
+  if (!sessionResult) {
+    return context.json({ error: { message: "Войдите в аккаунт для голосового ввода." } }, 401);
+  }
+
+  const formData = await context.req.formData().catch(() => null);
+  const audioFile = formData?.get("audio");
+  if (!audioFile || !(audioFile instanceof File)) {
+    return context.json({ error: { message: "Аудиофайл не получен." } }, 400);
+  }
+
+  try {
+    const buffer = await audioFile.arrayBuffer();
+    const audioBytes = [...new Uint8Array(buffer)];
+    const aiBinding = context.env.AI as unknown as {
+      run: (model: string, input: Record<string, unknown>) => Promise<{ text?: string }>;
+    };
+    const result = await aiBinding.run("@cf/openai/whisper", {
+      audio: audioBytes,
+      language: "ru",
+    });
+    return context.json({ data: { text: (result?.text ?? "").trim() } });
+  } catch (err) {
+    return context.json(
+      { error: { message: err instanceof Error ? err.message : "Ошибка распознавания речи." } },
+      500,
+    );
+  }
+});
+
+app.post("/api/media/describe", async (context) => {
+  const auth = createAuth(context.env);
+  const sessionResult = await auth.api.getSession({ headers: context.req.raw.headers });
+  if (!sessionResult) {
+    return context.json({ error: { message: "Войдите в аккаунт." } }, 401);
+  }
+
+  const formData = await context.req.formData().catch(() => null);
+  const imageFile = formData?.get("image");
+  if (!imageFile || !(imageFile instanceof File)) {
+    return context.json({ error: { message: "Фото не получено." } }, 400);
+  }
+
+  try {
+    const buffer = await imageFile.arrayBuffer();
+    const imageBytes = [...new Uint8Array(buffer)];
+    const aiBinding = context.env.AI as unknown as {
+      run: (model: string, input: Record<string, unknown>) => Promise<{ description?: string; response?: string }>;
+    };
+    const res = await aiBinding.run("@cf/llava-hf/llava-1.5-7b-hf", {
+      image: imageBytes,
+      prompt: "Describe this photo in Russian in 2-3 warm, detailed sentences: who is in the photo, what they are doing, the setting and mood.",
+      max_tokens: 220,
+    });
+    const description = (res?.description || res?.response || "").trim();
+    return context.json({ data: { description } });
+  } catch (err) {
+    return context.json(
+      { error: { message: err instanceof Error ? err.message : "Не удалось проанализировать фото." } },
+      500,
+    );
+  }
+});
 app.route("/api/files", fileRoutes);
 app.route("/api/api-keys", apiKeyRoutes);
 app.route("/api/v1", externalApiRoutes);
