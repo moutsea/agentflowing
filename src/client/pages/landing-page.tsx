@@ -313,7 +313,70 @@ export function LandingPage() {
       </header>
 
       <main style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-between", maxWidth: "680px", width: "100%", margin: "0 auto", padding: "12px 16px 22px" }}>
-        <div style={{ textAlign: "center", marginTop: "12px" }}>
+        
+        <div style={{ textAlign: "center", marginTop: "10px", display: "flex", flexDirection: "column", alignItems: "center" }}>
+          <style>{`
+            @keyframes botLook {
+              0%, 100% { transform: translate(0px, 0px); }
+              22% { transform: translate(-5px, -1.5px); }
+              48% { transform: translate(5px, 1.5px); }
+              74% { transform: translate(0px, -2.5px); }
+            }
+            @keyframes botBlink {
+              0%, 92%, 100% { transform: scaleY(1); }
+              96% { transform: scaleY(0.06); }
+            }
+          `}</style>
+
+          <div
+            onClick={() => goToChat("", true)}
+            title="Нажмите, чтобы поговорить голосом"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              marginBottom: "10px",
+              cursor: "pointer",
+            }}
+          >
+            <svg width="124" height="68" viewBox="0 0 124 68" fill="none">
+              <defs>
+                <filter id="pureEyeGlow" x="-30%" y="-30%" width="160%" height="160%">
+                  <feGaussianBlur stdDeviation="2.5" result="blur" />
+                  <feMerge>
+                    <feMergeNode in="blur" />
+                    <feMergeNode in="SourceGraphic" />
+                  </feMerge>
+                </filter>
+              </defs>
+
+              <g style={{ transformOrigin: "34px 28px", animation: "botBlink 4.6s infinite ease-in-out" }}>
+                <circle cx="34" cy="28" r="18" fill="#ffffff" stroke="#3b82f6" strokeWidth="4" filter="url(#pureEyeGlow)" />
+                <g style={{ animation: "botLook 6.5s infinite ease-in-out" }}>
+                  <circle cx="34" cy="28" r="8.5" fill="#1d4ed8" />
+                  <circle cx="30.5" cy="24.5" r="3" fill="#ffffff" />
+                </g>
+              </g>
+
+              <path
+                d="M 52 50 Q 62 60 72 50"
+                stroke="#3b82f6"
+                strokeWidth="4"
+                strokeLinecap="round"
+                fill="none"
+                filter="url(#pureEyeGlow)"
+              />
+
+              <g style={{ transformOrigin: "90px 28px", animation: "botBlink 4.6s infinite ease-in-out" }}>
+                <circle cx="90" cy="28" r="18" fill="#ffffff" stroke="#3b82f6" strokeWidth="4" filter="url(#pureEyeGlow)" />
+                <g style={{ animation: "botLook 6.5s infinite ease-in-out" }}>
+                  <circle cx="90" cy="28" r="8.5" fill="#1d4ed8" />
+                  <circle cx="86.5" cy="24.5" r="3" fill="#ffffff" />
+                </g>
+              </g>
+            </svg>
+          </div>
+
           <h1 style={{ margin: "0 0 8px", fontSize: "24px", fontWeight: 700, color: "#1e293b" }}>
             Привет! Рад тебя слышать
           </h1>
