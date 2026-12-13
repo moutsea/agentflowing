@@ -316,7 +316,6 @@ function AgentConversation({ chat }: { chat: ChatDetail }) {
   window.setTimeout(speakNext, 60);
 }, []);
 
-const recognitionRef = useRef<any>(null);
 const startListeningRef = useRef<() => void>(() => {});
 
 const startListening = useCallback(() => {
