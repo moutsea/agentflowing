@@ -83,13 +83,14 @@ export function LandingPage() {
   }
 
   return (
-    <div
+        <div
       style={{
-        minHeight: "100vh",
-        background: "linear-gradient(180deg, #e8f4ff 0%, #f3efff 52%, #ffffff 100%)",
+        minHeight: "100dvh",
+        background: "linear-gradient(180deg, #9EE6F5 0%, #E7DBF5 52%, #F7FAFC 100%)",
         color: "#111827",
         display: "flex",
         flexDirection: "column",
+        justifyContent: "space-between",
         position: "relative",
         overflowX: "hidden",
       }}
