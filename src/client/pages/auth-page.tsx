@@ -23,11 +23,14 @@ function AuthLayout({ children }: { children: ReactNode }) {
           background: linear-gradient(180deg, #f4f9fc 0%, #ffffff 55%, #e5f6f0 100%) !important;
           color: #111827 !important;
         }
-        .auth-story {
+         .auth-story {
           background: linear-gradient(180deg, #b8ecfa 0%, #e7ddf7 100%) !important;
           color: #111827 !important;
           border-bottom: 1px solid rgba(17, 24, 39, 0.06) !important;
+          padding: 20px 20px 24px !important;
+          min-height: auto !important;
         }
+
         .auth-story h1,
         .auth-story p,
         .auth-story .mir-brand-name {
@@ -44,14 +47,23 @@ function AuthLayout({ children }: { children: ReactNode }) {
           border: 1px solid rgba(17, 24, 39, 0.12) !important;
         }
 
-        .auth-proof span {
+         .auth-proof span {
+          background: rgba(255, 255, 255, 0.8) !important;
+          color: #1e293b !important;
+          border: 1px solid #ffffff !important;
+        }
+          .auth-proof span {
           background: rgba(255, 255, 255, 0.8) !important;
           color: #1e293b !important;
           border: 1px solid #ffffff !important;
         }
         .auth-form-panel {
           background: transparent !important;
+          padding: 16px 16px 28px !important;
+          align-items: flex-start !important;
         }
+
+
         .auth-form-card {
           background: rgba(255, 255, 255, 0.95) !important;
           border: 1px solid rgba(226, 232, 240, 0.9) !important;
