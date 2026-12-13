@@ -288,114 +288,153 @@ function AgentConversation({ chat }: { chat: ChatDetail }) {
     const speakNext = () => {
       if (idx >= chunks.length) {
         setIsSpeaking(false);
-        if (resumeAfter && voiceCallRef.current) {
-          try {
-            recognitionRef.current?.start();
-          } catch {}
-        }
-        return;
+        
+      if (resumeAfter && voiceCallRef.current) {
+        window.setTimeout(() => {
+          startListeningRef.current();
+        }, 250);
       }
-      const utterance = new SpeechSynthesisUtterance(chunks[idx]);
-      utterance.lang = "ru-RU";
-      utterance.onstart = () => setIsSpeaking(true);
-      utterance.onend = () => {
-        idx += 1;
-        speakNext();
-      };
-      utterance.onerror = () => setIsSpeaking(false);
-      window.speechSynthesis.speak(utterance);
+      return;
+    }
+    const utterance = new SpeechSynthesisUtterance(chunks[idx]);
+    utterance.lang = "ru-RU";
+    utterance.rate = 1.0;
+    utterance.onstart = () => setIsSpeaking(true);
+    utterance.onend = () => {
+      idx += 1;
+      speakNext();
+    };
+    utterance.onerror = () => {
+      setIsSpeaking(false);
+      if (resumeAfter && voiceCallRef.current) {
+        window.setTimeout(() => startListeningRef.current(), 250);
+      }
+    };
+    window.speechSynthesis.speak(utterance);
+  };
+
+  window.setTimeout(speakNext, 60);
+}, []);
+
+const recognitionRef = useRef<any>(null);
+const startListeningRef = useRef<() => void>(() => {});
+
+const startListening = useCallback(() => {
+  if (typeof window === "undefined") return;
+
+  // Останавливаем текущую озвучку, если пользователь нажал на микрофон
+  if ("speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+    setIsSpeaking(false);
+    // «Будим» голосовой движок на Android при первом касании
+    const unlock = new SpeechSynthesisUtterance("");
+    unlock.volume = 0;
+    window.speechSynthesis.speak(unlock);
+  }
+
+  // Если уже слушает — останавливаем
+  if (recognitionRef.current) {
+    try {
+      recognitionRef.current.stop();
+    } catch {}
+    recognitionRef.current = null;
+    setIsListening(false);
+    return;
+  }
+
+  const SpeechRecognitionAPI =
+    (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+
+  if (!SpeechRecognitionAPI) {
+    setCallBanner("Голосовой ввод не поддерживается в этом браузере. Откройте сайт в Google Chrome.");
+    return;
+  }
+
+  try {
+    setCallBanner("");
+    const recognition = new SpeechRecognitionAPI();
+    recognition.lang = "ru-RU";
+    recognition.interimResults = true;
+    recognition.continuous = false;
+
+    let finalTranscript = "";
+
+    recognition.onstart = () => {
+      setIsListening(true);
+      setCallBanner("Слушаю вас... Говорите");
     };
 
-    window.setTimeout(speakNext, 60);
-  }, []);
-
-      const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-      const audioChunksRef = useRef<Blob[]>([]);
-
-      const startListening = useCallback(async () => {
-    // Если уже идёт запись — останавливаем и отправляем на расшифровку
-    if (mediaRecorderRef.current && mediaRecorderRef.current.state === "recording") {
-      mediaRecorderRef.current.stop();
-      return;
-    }
-
-    if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
-      setCallBanner("Запись голоса не поддерживается в этом окне. Откройте сайт в Chrome.");
-      return;
-    }
-
-    try {
-      setCallBanner("");
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const recorder = new MediaRecorder(stream);
-      audioChunksRef.current = [];
-
-      recorder.ondataavailable = (e) => {
-        if (e.data && e.data.size > 0) audioChunksRef.current.push(e.data);
-      };
-
-      recorder.onstart = () => {
-        setIsListening(true);
-        setCallBanner("Говорите… Нажмите на микрофон ещё раз, чтобы отправить");
-      };
-
-      recorder.onstop = async () => {
-        setIsListening(false);
-        stream.getTracks().forEach((t) => t.stop());
-        const blob = new Blob(audioChunksRef.current, { type: recorder.mimeType || "audio/webm" });
-        if (blob.size < 400) {
-          setCallBanner("Запись слишком короткая. Попробуйте ещё раз.");
-          return;
+    recognition.onresult = (event: any) => {
+      let interim = "";
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const piece = event.results[i][0].transcript;
+        if (event.results[i].isFinal) {
+          finalTranscript += piece;
+        } else {
+          interim += piece;
         }
-        setCallBanner("Распознаю голос…");
-        try {
-          const form = new FormData();
-          form.append("audio", blob, "voice.webm");
-          const res = await fetch("/api/voice/transcribe", {
-            method: "POST",
-            body: form,
-            credentials: "same-origin",
-          });
-          const json = (await res.json().catch(() => ({}))) as { data?: { text?: string }; error?: { message?: string } };
-          const transcript = (json?.data?.text ?? "").trim();
-          if (!transcript) {
-            setCallBanner(json?.error?.message || "Не удалось разобрать речь. Скажите чуть громче.");
-            return;
-          }
-          setCallBanner(`Вы сказали: «${transcript}»`);
-          handleVoiceOrTextCommand(transcript);
-          if (voiceCallRef.current) {
-            void sendMessage({ role: "user", parts: [{ type: "text", text: transcript }] });
-          } else {
-            setInput((prev) => (prev ? `${prev} ${transcript}` : transcript));
-          }
-        } catch {
-          setCallBanner("Ошибка связи при расшифровке голоса.");
-        }
-      };
+      }
+      const preview = (finalTranscript || interim).trim();
+      if (preview) {
+        setCallBanner(`Вы говорите: «${preview}»`);
+      }
+    };
 
-      mediaRecorderRef.current = recorder;
-      recorder.start();
-    } catch {
+    recognition.onerror = (event: any) => {
       setIsListening(false);
-      setCallBanner("Разрешите микрофон в настройках браузера или телефона.");
-    }
-  }, [handleVoiceOrTextCommand, sendMessage]);
+      recognitionRef.current = null;
+      if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+        setCallBanner("Разрешите доступ к микрофону в браузере (значок замка вверху).");
+      } else if (event.error === "no-speech") {
+        setCallBanner("Вас не было слышно. Нажмите на микрофон ещё раз.");
+      } else {
+        setCallBanner("Не удалось распознать речь. Нажмите на микрофон снова.");
+      }
+    };
 
-  useEffect(() => {
-    if (!voiceCallOpen) {
-      setCallSeconds(0);
-      setCallBanner("");
-      if (mediaRecorderRef.current && mediaRecorderRef.current.state === "recording") {
-        try {
-          mediaRecorderRef.current.stop();
-        } catch {}
+    recognition.onend = () => {
+      setIsListening(false);
+      recognitionRef.current = null;
+      const text = finalTranscript.trim();
+      if (!text) return;
+
+      setCallBanner(`Вы сказали: «${text}»`);
+      handleVoiceOrTextCommand(text);
+      if (voiceCallRef.current) {
+        void sendMessage({ role: "user", parts: [{ type: "text", text }] });
+      } else {
+        setInput((prev) => (prev ? `${prev} ${text}` : text));
       }
-      if (typeof window !== "undefined" && "speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-      }
-      return;
+    };
+
+    recognitionRef.current = recognition;
+    recognition.start();
+  } catch {
+    setIsListening(false);
+    setCallBanner("Не удалось запустить микрофон. Попробуйте обновить страницу.");
+  }
+}, [handleVoiceOrTextCommand, sendMessage]);
+
+useEffect(() => {
+  startListeningRef.current = startListening;
+}, [startListening]);
+
+useEffect(() => {
+  if (!voiceCallOpen) {
+    setCallSeconds(0);
+    setCallBanner("");
+    if (recognitionRef.current) {
+      try {
+        recognitionRef.current.stop();
+      } catch {}
+      recognitionRef.current = null;
     }
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+    return;
+  }
+
     const timer = window.setInterval(() => setCallSeconds((s) => s + 1), 1000);
     return () => window.clearInterval(timer);
   }, [voiceCallOpen]);
