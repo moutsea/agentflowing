@@ -37,6 +37,13 @@ function AuthLayout({ children }: { children: ReactNode }) {
         .auth-form-card .eyebrow {
           color: #2563eb !important;
         }
+       .auth-story select,
+        .auth-story button {
+          color: #111827 !important;
+          background: rgba(255, 255, 255, 0.78) !important;
+          border: 1px solid rgba(17, 24, 39, 0.12) !important;
+        }
+
         .auth-proof span {
           background: rgba(255, 255, 255, 0.8) !important;
           color: #1e293b !important;
