@@ -17,6 +17,55 @@ function authRoute(path: string, redirectTo: string) {
 
 function AuthLayout({ children }: { children: ReactNode }) {
   return (
+    <>   <style>{`
+        .auth-page {
+          min-height: 100dvh;
+          background: linear-gradient(180deg, #f4f9fc 0%, #ffffff 55%, #e5f6f0 100%) !important;
+          color: #111827 !important;
+        }
+        .auth-story {
+          background: linear-gradient(180deg, #b8ecfa 0%, #e7ddf7 100%) !important;
+          color: #111827 !important;
+          border-bottom: 1px solid rgba(17, 24, 39, 0.06) !important;
+        }
+        .auth-story h1,
+        .auth-story p,
+        .auth-story .mir-brand-name {
+          color: #111827 !important;
+        }
+        .auth-story .eyebrow,
+        .auth-form-card .eyebrow {
+          color: #2563eb !important;
+        }
+        .auth-proof span {
+          background: rgba(255, 255, 255, 0.8) !important;
+          color: #1e293b !important;
+          border: 1px solid #ffffff !important;
+        }
+        .auth-form-panel {
+          background: transparent !important;
+        }
+        .auth-form-card {
+          background: rgba(255, 255, 255, 0.95) !important;
+          border: 1px solid rgba(226, 232, 240, 0.9) !important;
+          box-shadow: 0 12px 32px rgba(15, 23, 42, 0.06) !important;
+          color: #111827 !important;
+        }
+        .auth-lock {
+          background: #e0f2fe !important;
+          color: #2563eb !important;
+        }
+        .auth-form-card .button {
+          background: #1d4ed8 !important;
+          color: #ffffff !important;
+          border: none !important;
+        }
+        .auth-switch a,
+        .auth-label-row a {
+          color: #2563eb !important;
+        }
+      `}</style>
+
     <main className="auth-page">
       <section className="auth-story">
         <div className="auth-brand-row">
@@ -41,7 +90,7 @@ function AuthLayout({ children }: { children: ReactNode }) {
         </div>
       </section>
       <section className="auth-form-panel">{children}</section>
-    </main>
+    </main </>
   );
 }
 
