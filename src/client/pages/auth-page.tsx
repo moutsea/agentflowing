@@ -90,7 +90,8 @@ function AuthLayout({ children }: { children: ReactNode }) {
         </div>
       </section>
       <section className="auth-form-panel">{children}</section>
-    </main </>
+    </main>
+      </>
   );
 }
 
