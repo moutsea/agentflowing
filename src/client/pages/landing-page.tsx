@@ -42,10 +42,7 @@ export function LandingPage() {
         const currentUser = res?.data?.user ?? null;
         setUser(currentUser);
         setLoading(false);
-        if (currentUser) {
-          navigate("/app/new", { replace: true });
-        }
-      })
+      }
       .catch(() => {
         if (active) setLoading(false);
       });
@@ -60,7 +57,12 @@ export function LandingPage() {
     if (clean) params.set("q", clean);
     if (autoVoice) params.set("voice", "1");
     const target = params.toString() ? `/app/new?${params.toString()}` : "/app/new";
-    navigate(`/sign-in?redirect=${encodeURIComponent(target)}`);
+    if (user) {
+      navigate(target);
+    } else {
+      navigate(`/sign-in?redirect=${encodeURIComponent(target)}`);
+    }
+
   };
 
   const handleSubmit = (event: FormEvent) => {
@@ -68,8 +70,8 @@ export function LandingPage() {
     goToChat(query);
   };
 
-  if (loading || user) {
-    return (
+      if (loading) {
+      return (
       <div
         className="route-state fullscreen"
         style={{ background: "linear-gradient(180deg, #eff8ff 0%, #f5f3ff 100%)", color: "#1e293b" }}
@@ -378,7 +380,7 @@ export function LandingPage() {
           </div>
 
           <h1 style={{ margin: "0 0 8px", fontSize: "24px", fontWeight: 700, color: "#1e293b" }}>
-            Привет! Рад тебя слышать
+            Привет! Рад тебя видеть
           </h1>
           <p style={{ margin: 0, fontSize: "15px", color: "#475569" }}>
             Расскажи историю голосом или напиши — соберём её в книгу воспоминаний
