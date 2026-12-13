@@ -26,15 +26,18 @@ function AuthLayout({ children }: { children: ReactNode }) {
           </Link>
           <LanguageSwitcher />
         </div>
-        <div className="auth-story-copy">
-          <span className="eyebrow">ВСЕ НЕЙРОСЕТИ В ОДНОМ МЕСТЕ</span>
-          <h1>Твой мир возможностей с ИИ.</h1>
-          <p>Создавайте изображения, видео, фото и тексты, общайтесь с умным чатом и переводите на любые языки.</p>
+       <div className="auth-story-copy">
+          <span className="eyebrow">КНИГА СЕМЬИ</span>
+          <h1>Сохраните тёплые истории вашей семьи</h1>
+          <p>
+            Умный собеседник бережно запишет ваши воспоминания голосом или
+            текстом и соберёт их в настоящую книгу.
+          </p>
         </div>
         <div className="auth-proof">
-          <span>6 ИИ-инструментов</span>
+          <span>Живая беседа голосом</span>
           <span>Бесплатный старт</span>
-          <span>Мгновенный доступ</span>
+          <span>Приватность историй</span>
         </div>
       </section>
       <section className="auth-form-panel">{children}</section>
