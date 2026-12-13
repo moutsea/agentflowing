@@ -298,6 +298,9 @@ function AgentConversation({ chat }: { chat: ChatDetail }) {
     }
     const utterance = new SpeechSynthesisUtterance(chunks[idx]);
     utterance.lang = "ru-RU";
+    const voices = window.speechSynthesis.getVoices();
+    const ruVoice = voices.find((v) => v.lang.toLowerCase().startsWith("ru"));
+    if (ruVoice) utterance.voice = ruVoice;
     utterance.rate = 1.0;
     utterance.onstart = () => setIsSpeaking(true);
     utterance.onend = () => {
@@ -318,20 +321,17 @@ function AgentConversation({ chat }: { chat: ChatDetail }) {
 
 const startListeningRef = useRef<() => void>(() => {});
 
-const startListening = useCallback(() => {
+const startListening = useCallback(async () => {
   if (typeof window === "undefined") return;
 
-  // Останавливаем текущую озвучку, если пользователь нажал на микрофон
   if ("speechSynthesis" in window) {
     window.speechSynthesis.cancel();
     setIsSpeaking(false);
-    // «Будим» голосовой движок на Android при первом касании
-    const unlock = new SpeechSynthesisUtterance("");
+    const unlock = new SpeechSynthesisUtterance(" ");
     unlock.volume = 0;
     window.speechSynthesis.speak(unlock);
   }
 
-  // Если уже слушает — останавливаем
   if (recognitionRef.current) {
     try {
       recognitionRef.current.stop();
@@ -341,11 +341,22 @@ const startListening = useCallback(() => {
     return;
   }
 
+  // Принудительно вызываем системный запрос Chrome на доступ к микрофону
+  try {
+    if (navigator.mediaDevices?.getUserMedia) {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream.getTracks().forEach((track) => track.stop());
+    }
+  } catch {
+    setCallBanner("Нажмите на значок замка в адресной строке -> Разрешения -> Включите Микрофон.");
+    return;
+  }
+
   const SpeechRecognitionAPI =
     (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
 
   if (!SpeechRecognitionAPI) {
-    setCallBanner("Голосовой ввод не поддерживается в этом браузере. Откройте сайт в Google Chrome.");
+    setCallBanner("Голосовой ввод не поддерживается. Откройте сайт в Google Chrome.");
     return;
   }
 
