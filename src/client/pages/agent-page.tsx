@@ -979,7 +979,9 @@ useEffect(() => {
           justifyContent: "space-between",
           padding: "12px 16px",
           backdropFilter: "blur(10px)",
-          background: "rgba(232, 244, 255, 0.72)",
+          background:"rgba(232, 244, 255, 0.85)",
+         flexShrink: 0,
+
         }}
       >
         <button
@@ -1004,7 +1006,8 @@ useEffect(() => {
 
         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
           <span style={{ fontWeight: 600, fontSize: "15.5px", color: "#1e293b" }}>
-            {chat.title || "Личный помощник"}
+            {chat.title && chat.title !== "New conversation" ? chat.title : "Книга Семьи"}
+
           </span>
           {bookMode && (
             <span
