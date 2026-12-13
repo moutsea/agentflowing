@@ -314,12 +314,11 @@ export function LandingPage() {
           <Plus size={20} />
         </button>
       </header>
+        <main style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "0 16px 12px", maxWidth: "560px", width: "100%", margin: "0 auto", gap: "10px" }}>
+          <div style={{ textAlign: "center" }}>
+            <style>{`
 
-      <main style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-between", maxWidth: "680px", width: "100%", margin: "0 auto", padding: "12px 16px 22px" }}>
-        
-        <div style={{ textAlign: "center", marginTop: "10px", display: "flex", flexDirection: "column", alignItems: "center" }}>
-          <style>{`
-            @keyframes botLook {
+        @keyframes botLook {
               0%, 100% { transform: translate(0px, 0px); }
               22% { transform: translate(-5px, -1.5px); }
               48% { transform: translate(5px, 1.5px); }
@@ -404,7 +403,7 @@ export function LandingPage() {
 
         <div style={{ position: "relative" }}>
           {plusMenuOpen && (
-            <div style={{ background: "#ffffff", borderRadius: "18px", padding: "10px", marginBottom: "10px", display: "flex", gap: "8px", boxShadow: "0 10px 30px rgba(15,23,42,0.12)" }}>
+          <div style={{ background: "#ffffff", borderRadius:"18px", padding: "10px", marginBottom: "10px", display: "flex", gap: "8px", boxShadow: "0 10px 30px rgba(15,23,42,0.12)" }}>
               <button type="button" onClick={() => goToChat("Хочу добавить фото в книгу")} style={{ flex: 1, border: "none", background: "#f8fafc", borderRadius: "12px", padding: "10px", display: "flex", flexDirection: "column", alignItems: "center", gap: "6px", fontSize: "13px", cursor: "pointer" }}>
                 <ImagePlus size={20} color="#2563eb" />
                 <span>Галерея</span>
@@ -420,7 +419,8 @@ export function LandingPage() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} style={{ background: "#ffffff", borderRadius: "24px", padding: "10px 12px", boxShadow: "0 10px 30px rgba(30,58,138,0.08)", display: "flex", flexDirection: "column", gap: "10px" }}>
+                <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "8px", }}>
+           <div style={{ background: "#ffffff", borderRadius: "24px", padding: "10px 12px", boxShadow: "0 10px 30px rgba(30,58,138,0.08)", display: "flex", flexDirection: "column", gap: "10px" }}>
             <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
               <button type="button" onClick={() => setPlusMenuOpen((v) => !v)} title="Добавить фото или книгу" style={{ border: "none", background: "#f1f5f9", width: "36px", height: "36px", borderRadius: "50%", display: "inline-flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}>
                 <Plus size={20} />
