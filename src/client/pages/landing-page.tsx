@@ -451,7 +451,8 @@ export function LandingPage() {
                 <AudioLines size={17} />
                </button>
             </div>
-         </form>
+       </div>
+           </form>
         </div>
       </main>
     </div>
