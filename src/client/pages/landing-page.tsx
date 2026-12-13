@@ -42,7 +42,8 @@ export function LandingPage() {
         const currentUser = res?.data?.user ?? null;
         setUser(currentUser);
         setLoading(false);
-      }
+       })
+
       .catch(() => {
         if (active) setLoading(false);
       });
