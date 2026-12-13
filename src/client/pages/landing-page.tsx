@@ -441,16 +441,17 @@ export function LandingPage() {
               </button>
             </div>
 
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingTop: "4px", borderTop: "1px solid #f1f5f9" }}>
+            </div> style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingTop: "4px", borderTop: "1px solid #f1f5f9" }}>
               <button type="button" onClick={() => { setMenuOpen(false); setAboutOpen(true); }} style={{ border: "none", background: "transparent", color: "#64748b", fontSize: "12.5px", cursor: "pointer", padding: "4px" }}>
                 Как создать книгу в подарок
               </button>
               <button type="button" onClick={() => goToChat(query, true)} style={{ display: "inline-flex", alignItems: "center", gap: "8px", border: "none", background: "linear-gradient(135deg, #2563eb 0%, #6366f1 100%)", color: "#ffffff", borderRadius: "999px", padding: "6px 14px", fontSize: "12.5px", fontWeight: 600, cursor: "pointer" }}>
                 <span>Общаться голосом</span>
                 <AudioLines size={17} />
-              </button>
+               </button>
             </div>
-          </form>
+          </div>
+        </form>
         </div>
       </main>
     </div>
