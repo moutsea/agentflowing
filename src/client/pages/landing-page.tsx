@@ -441,7 +441,8 @@ export function LandingPage() {
               </button>
             </div>
 
-            </div> style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingTop: "4px", borderTop: "1px solid #f1f5f9" }}>
+               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 4px 0" }}>
+
               <button type="button" onClick={() => { setMenuOpen(false); setAboutOpen(true); }} style={{ border: "none", background: "transparent", color: "#64748b", fontSize: "12.5px", cursor: "pointer", padding: "4px" }}>
                 Как создать книгу в подарок
               </button>
@@ -450,8 +451,7 @@ export function LandingPage() {
                 <AudioLines size={17} />
                </button>
             </div>
-          </div>
-        </form>
+         </form>
         </div>
       </main>
     </div>
