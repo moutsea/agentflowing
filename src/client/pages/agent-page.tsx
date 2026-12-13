@@ -1101,21 +1101,70 @@ useEffect(() => {
               gap: "16px",
             }}
           >
-            <div
-              style={{
-                width: "56px",
-                height: "56px",
-                borderRadius: "50%",
-                background: "linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%)",
-                color: "#ffffff",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                boxShadow: "0 10px 25px rgba(59, 130, 246, 0.25)",
-              }}
-            >
-              <Sparkles size={26} />
-            </div>
+           <div style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", gap: "4px" }}>
+                <style>{`
+                  @keyframes chatBotLook {
+                    0%, 40%, 100% { transform: translate(0, 0); }
+                    45%, 65% { transform: translate(-3px, -1px); }
+                    70%, 90% { transform: translate(3px, -1px); }
+                  }
+                  @keyframes chatBotBlink {
+                    0%, 94%, 100% { transform: scaleY(1); }
+                    97% { transform: scaleY(0.1); }
+                  }
+                `}</style>
+                <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+                  {[0, 1].map((eye) => (
+                    <div
+                      key={eye}
+                      style={{
+                        width: "34px",
+                        height: "34px",
+                        borderRadius: "50%",
+                        background: "#ffffff",
+                        border: "3px solid #2563eb",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        boxShadow: "0 4px 12px rgba(37, 99, 235, 0.16)",
+                        animation: "chatBotBlink 4.5s infinite",
+                      }}
+                    >
+                      <div
+                        style={{
+                          width: "14px",
+                          height: "14px",
+                          borderRadius: "50%",
+                          background: "#1d4ed8",
+                          position: "relative",
+                          animation: "chatBotLook 6s infinite ease-in-out",
+                        }}
+                      >
+                        <div
+                          style={{
+                            width: "5px",
+                            height: "5px",
+                            borderRadius: "50%",
+                            background: "#ffffff",
+                            position: "absolute",
+                            top: "2px",
+                            left: "3px",
+                          }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div
+                  style={{
+                    width: "22px",
+                    height: "10px",
+                    borderBottom: "3px solid #2563eb",
+                    borderRadius: "0 0 14px 14px",
+                    marginTop: "-2px",
+                  }}
+                />
+              </div>
             <div>
               <h1 style={{ fontSize: "21px", fontWeight: 700, margin: "0 0 6px" }}>
                 О чём расскажете сегодня?
