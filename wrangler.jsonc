@@ -1,4 +1,3 @@
-
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "ai-world-creator",
@@ -23,6 +22,12 @@
       "database_name": "ai-world-db",
       "database_id": "d15c61d4-f794-4f3d-9fd1-079a45bf0b13",
       "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "FILES",
+      "bucket_name": "ai-world-files"
     }
   ],
   "send_email": [
