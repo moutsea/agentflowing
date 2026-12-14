@@ -1,313 +1,460 @@
 import {
-  ArrowRight,
-  Bot,
-  Boxes,
-  Check,
-  Cloud,
-  Coins,
-  Database,
-  GitFork,
-  Globe2,
-  LockKeyhole,
-  Play,
+  ArrowUp,
+  AudioLines,
+  BookOpen,
+  Camera,
+  ImagePlus,
+  LogIn,
+  Menu,
+  Mic,
+  Plus,
   Sparkles,
-  Workflow,
-  Zap,
+  UserPlus,
+  X,
 } from "lucide-react";
-import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
+import { useEffect, useState, type FormEvent } from "react";
+import { Link, useNavigate } from "react-router-dom";
 
-import { Brand } from "../components/brand";
-import { LanguageSwitcher } from "../components/language-switcher";
+import { authClient } from "../auth-client";
 
-const features = [
-  {
-    icon: Bot,
-    title: "Stateful agents",
-    text: "Streaming chat, persisted memory, tools, schedules, and recovery on Durable Objects.",
-    tone: "violet",
-  },
-  {
-    icon: Coins,
-    title: "Billing that cannot double-spend",
-    text: "Subscriptions, credit packs, immutable usage entries, and database-level idempotency.",
-    tone: "lime",
-  },
-  {
-    icon: Workflow,
-    title: "Durable work",
-    text: "Move long-running agent jobs into Cloudflare Workflows with retries and human approval.",
-    tone: "coral",
-  },
-  {
-    icon: LockKeyhole,
-    title: "Auth and organizations",
-    text: "Email, OAuth, sessions, workspaces, members, invitations, and tenant-aware access control.",
-    tone: "sky",
-  },
+const quickStarters = [
+  "Вспомним тёплую историю из детства",
+  "Запишем рассказ о родителях или бабушке",
+  "Помоги собрать книгу воспоминаний в подарок",
 ];
 
 export function LandingPage() {
-  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const [user, setUser] = useState<{ name?: string; email?: string } | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const [query, setQuery] = useState("");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [aboutOpen, setAboutOpen] = useState(false);
+  const [plusMenuOpen, setPlusMenuOpen] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void authClient
+      .getSession()
+      .then((res: any) => {
+        if (!active) return;
+        const currentUser = res?.data?.user ?? null;
+        setUser(currentUser);
+        setLoading(false);
+       })
+
+      .catch(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [navigate]);
+
+  const goToChat = (text: string, autoVoice = false) => {
+    const clean = text.trim();
+    const params = new URLSearchParams();
+    if (clean) params.set("q", clean);
+    if (autoVoice) params.set("voice", "1");
+    const target = params.toString() ? `/app/new?${params.toString()}` : "/app/new";
+    if (user) {
+      navigate(target);
+    } else {
+      navigate(`/sign-in?redirect=${encodeURIComponent(target)}`);
+    }
+
+  };
+
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    goToChat(query);
+  };
+
+      if (loading) {
+      return (
+      <div
+        className="route-state fullscreen"
+        style={{ background: "linear-gradient(180deg, #eff8ff 0%, #f5f3ff 100%)", color: "#1e293b" }}
+      >
+        <span className="route-loader" />
+        <strong>Открываем помощника…</strong>
+      </div>
+    );
+  }
 
   return (
-    <div className="marketing-page">
-      <header className="marketing-nav shell-width">
-        <Brand />
-        <nav aria-label={t("Main navigation")}>
-          <a href="#product">{t("Product")}</a>
-          <a href="#architecture">{t("Architecture")}</a>
-          <Link to="/notices">{t("Announcements")}</Link>
-          <Link to="/pricing">{t("Pricing")}</Link>
-          <a href="https://github.com" target="_blank" rel="noreferrer">
-            GitHub
-          </a>
-        </nav>
-        <div className="nav-actions">
-          <LanguageSwitcher />
-          <Link className="text-button" to="/app">
-            {t("Sign in")}
-          </Link>
-          <Link className="button button-dark" to="/app">
-            {t("Open dashboard")} <ArrowRight size={16} />
-          </Link>
-        </div>
-      </header>
-
-      <main>
-        <section className="hero shell-width">
-          <div className="hero-copy">
-            <div className="status-pill">
-              <span>
-                <Sparkles size={13} />
-              </span>
-              {t("Open-source agent SaaS foundation")}
-            </div>
-            <h1>
-              {t("Build agents.")}
-              <br />
-              <span>{t("Charge for outcomes.")}</span>
-            </h1>
-            <p>
-              {t(
-                "Everything between an AI prototype and a real business—auth, workspaces, durable execution, credits, subscriptions, and a polished product experience.",
-              )}
-            </p>
-            <div className="hero-actions">
-              <Link className="button button-accent" to="/sign-up?redirect=%2Fapp">
-                <Play size={15} fill="currentColor" /> {t("Launch your first agent")}
-              </Link>
-              <a
-                className="button button-light"
-                href="https://github.com"
-                target="_blank"
-                rel="noreferrer"
-              >
-                <GitFork size={17} /> {t("View source")}
-              </a>
-            </div>
-            <div className="hero-proof">
-              <span>
-                <Check size={14} /> {t("MIT licensed")}
-              </span>
-              <span>
-                <Check size={14} /> {t("One-command deploy")}
-              </span>
-              <span>
-                <Check size={14} /> {t("No server to manage")}
-              </span>
-            </div>
-          </div>
-
-          <div className="hero-product" aria-label={t("Agent product preview")}>
-            <div className="preview-glow" />
-            <div className="preview-window">
-              <div className="preview-bar">
-                <div className="traffic-lights">
-                  <span />
-                  <span />
-                  <span />
-                </div>
-                <span>{t("Research Copilot")}</span>
-                <div className="live-indicator">
-                  <i /> {t("Live")}
-                </div>
-              </div>
-              <div className="preview-body">
-                <aside className="preview-rail">
-                  <div className="mini-logo">A</div>
-                  <span className="selected">
-                    <Bot size={15} />
-                  </span>
-                  <span>
-                    <Database size={15} />
-                  </span>
-                  <span>
-                    <Workflow size={15} />
-                  </span>
-                </aside>
-                <div className="preview-chat">
-                  <div className="preview-date">{t("TODAY · 10:42")}</div>
-                  <div className="message user-message">
-                    {t("Compare the top 3 AI support tools and give me a launch angle.")}
-                  </div>
-                  <div className="agent-row">
-                    <div className="agent-avatar">
-                      <Sparkles size={14} />
-                    </div>
-                    <div className="message agent-message">
-                      <span className="thinking">
-                        <Zap size={12} /> {t("Ran 4 research tools")}
-                      </span>
-                      <strong>{t("The gap is outcome-based onboarding.")}</strong>
-                      <p>
-                        {t(
-                          "Most competitors sell seats. Position yours around resolved tickets and a 7-day proof-of-value sprint.",
-                        )}
-                      </p>
-                      <div className="source-chips">
-                        <span>Intercom</span>
-                        <span>G2</span>
-                        <span>{t("Pricing pages")}</span>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="preview-composer">
-                    <span>{t("Ask a follow-up…")}</span>
-                    <button type="button">
-                      <ArrowRight size={15} />
-                    </button>
-                  </div>
-                </div>
-                <aside className="preview-inspector">
-                  <span className="eyebrow">{t("THIS RUN")}</span>
-                  <div className="run-stat">
-                    <small>{t("Cost")}</small>
-                    <strong>{t("3 credits")}</strong>
-                  </div>
-                  <div className="run-stat">
-                    <small>{t("Duration")}</small>
-                    <strong>{t("12.4 sec")}</strong>
-                  </div>
-                  <div className="run-steps">
-                    <span className="done">
-                      <Check size={12} /> {t("Plan")}
-                    </span>
-                    <span className="done">
-                      <Check size={12} /> {t("Research")}
-                    </span>
-                    <span className="active">
-                      <Zap size={12} /> {t("Synthesize")}
-                    </span>
-                  </div>
-                </aside>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section className="trust-strip">
-          <div className="shell-width">
-            <span>{t("POWERED BY")}</span>
-            <strong>
-              <Cloud size={18} /> Cloudflare Workers
-            </strong>
-            <strong>
-              <Boxes size={18} /> Durable Objects
-            </strong>
-            <strong>
-              <Database size={18} /> D1 + R2
-            </strong>
-            <strong>
-              <Globe2 size={18} /> {t("Global edge")}
-            </strong>
-          </div>
-        </section>
-
-        <section className="feature-section shell-width" id="product">
-          <div className="section-heading">
-            <span className="eyebrow">{t("FROM DEMO TO REVENUE")}</span>
-            <h2>{t("The product layer your agent is missing.")}</h2>
-            <p>
-              {t(
-                "Keep the parts every SaaS needs. Replace the prompt, tools, and domain workflow with your advantage.",
-              )}
-            </p>
-          </div>
-          <div className="feature-grid">
-            {features.map((feature) => {
-              const Icon = feature.icon;
-              return (
-                <article className={`feature-card ${feature.tone}`} key={feature.title}>
-                  <div className="feature-icon">
-                    <Icon size={22} />
-                  </div>
-                  <h3>{t(feature.title)}</h3>
-                  <p>{t(feature.text)}</p>
-                  <a href="#architecture">
-                    {t("Explore the module")} <ArrowRight size={14} />
-                  </a>
-                </article>
-              );
-            })}
-          </div>
-        </section>
-
-        <section className="architecture-section" id="architecture">
-          <div className="shell-width architecture-grid">
+        <div
+      style={{
+        minHeight: "100dvh",
+        background: "linear-gradient(180deg, #9EE6F5 0%, #E7DBF5 52%, #F7FAFC 100%)",
+        color: "#111827",
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "space-between",
+        position: "relative",
+        overflowX: "hidden",
+      }}
+    >
+      {menuOpen && (
+        <div
+          onClick={() => setMenuOpen(false)}
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(15, 23, 42, 0.35)",
+            backdropFilter: "blur(3px)",
+            zIndex: 50,
+            display: "flex",
+          }}
+        >
+          <aside
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: "84%",
+              maxWidth: "330px",
+              height: "100%",
+              background: "#ffffff",
+              padding: "20px 18px",
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "space-between",
+              boxShadow: "8px 0 30px rgba(15, 23, 42, 0.12)",
+            }}
+          >
             <div>
-              <span className="eyebrow">{t("CLOUDFLARE-NATIVE")}</span>
-              <h2>{t("Small operational footprint. Serious runtime.")}</h2>
-              <p>
-                {t(
-                  "No Go server, Kubernetes cluster, or always-on database. Each service maps to a managed primitive with a clear responsibility.",
-                )}
-              </p>
-              <Link className="button button-dark" to="/app">
-                {t("Inspect the dashboard")} <ArrowRight size={16} />
-              </Link>
-            </div>
-            <div className="stack-diagram">
-              <div>
-                <span>01</span>
-                <strong>{t("React product UI")}</strong>
-                <small>{t("Landing · Dashboard · Agent workspace")}</small>
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  marginBottom: "22px",
+                }}
+              >
+                <span style={{ fontSize: "17px", fontWeight: 700, color: "#1e293b" }}>
+                  Личный кабинет
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setMenuOpen(false)}
+                  style={{
+                    width: "36px",
+                    height: "36px",
+                    borderRadius: "50%",
+                    border: "none",
+                    background: "#f1f5f9",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    cursor: "pointer",
+                  }}
+                >
+                  <X size={18} />
+                </button>
               </div>
-              <div>
-                <span>02</span>
-                <strong>{t("Worker API")}</strong>
-                <small>{t("Auth · Billing · Webhooks · Tenant policies")}</small>
-              </div>
-              <div>
-                <span>03</span>
-                <strong>{t("Durable agent sessions")}</strong>
-                <small>{t("Streaming · Memory · Tools · Schedules")}</small>
-              </div>
-              <div>
-                <span>04</span>
-                <strong>{t("Serverless data")}</strong>
-                <small>{t("D1 ledger · R2 files · Workflow jobs")}</small>
-              </div>
-            </div>
-          </div>
-        </section>
 
-        <section className="final-cta shell-width">
-          <div>
-            <span className="eyebrow">{t("BUILD THE USEFUL PART")}</span>
-            <h2>{t("Your next agent should launch as a business.")}</h2>
+              <div
+                style={{
+                  background: "linear-gradient(135deg, #eff6ff 0%, #f5f3ff 100%)",
+                  borderRadius: "18px",
+                  padding: "16px",
+                  marginBottom: "18px",
+                }}
+              >
+                <p style={{ margin: "0 0 12px", fontSize: "14px", color: "#334155", lineHeight: 1.5 }}>
+                  Войдите, чтобы ваши истории, диалоги и готовые книги сохранялись в личном кабинете.
+                </p>
+                <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                  <Link
+                    to="/sign-in"
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: "8px",
+                      background: "#172554",
+                      color: "#ffffff",
+                      padding: "11px 14px",
+                      borderRadius: "12px",
+                      textDecoration: "none",
+                      fontSize: "14px",
+                      fontWeight: 600,
+                    }}
+                  >
+                    <LogIn size={16} /> Войти в кабинет
+                  </Link>
+                  <Link
+                    to="/sign-up"
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: "8px",
+                      background: "#ffffff",
+                      color: "#1e293b",
+                      border: "1px solid #cbd5e1",
+                      padding: "10px 14px",
+                      borderRadius: "12px",
+                      textDecoration: "none",
+                      fontSize: "14px",
+                      fontWeight: 600,
+                    }}
+                  >
+                    <UserPlus size={16} /> Создать аккаунт
+                  </Link>
+                </div>
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setAboutOpen(true);
+                  }}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "10px",
+                    padding: "12px",
+                    borderRadius: "12px",
+                    border: "none",
+                    background: "transparent",
+                    color: "#1e293b",
+                    fontSize: "15px",
+                    fontWeight: 500,
+                    cursor: "pointer",
+                    textAlign: "left",
+                  }}
+                >
+                  <BookOpen size={18} color="#3b82f6" /> Что умеет помощник
+                </button>
+                <Link
+                  to="/pricing"
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "10px",
+                    padding: "12px",
+                    borderRadius: "12px",
+                    color: "#1e293b",
+                    textDecoration: "none",
+                    fontSize: "15px",
+                    fontWeight: 500,
+                  }}
+                >
+                  <Sparkles size={18} color="#8b5cf6" /> Тарифы и возможности
+                </Link>
+              </div>
+            </div>
+
+            <p style={{ margin: 0, fontSize: "12px", color: "#94a3b8" }}>
+              Бережная приватность ваших историй
+            </p>
+          </aside>
+        </div>
+      )}
+
+      {aboutOpen && (
+        <div
+          onClick={() => setAboutOpen(false)}
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(15, 23, 42, 0.4)",
+            backdropFilter: "blur(3px)",
+            zIndex: 60,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "16px",
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              background: "#ffffff",
+              borderRadius: "24px",
+              padding: "22px",
+              maxWidth: "420px",
+              width: "100%",
+              boxShadow: "0 20px 40px rgba(15, 23, 42, 0.16)",
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
+              <strong style={{ fontSize: "18px" }}>Что умеет помощник</strong>
+              <button
+                type="button"
+                onClick={() => setAboutOpen(false)}
+                style={{ width: "32px", height: "32px", borderRadius: "50%", border: "none", background: "#f1f5f9", cursor: "pointer" }}
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <p style={{ margin: 0, fontSize: "14.5px", color: "#475569", lineHeight: 1.55 }}>
+              Рассказывайте истории голосом или текстом — помощник мягко задаст уточняющие вопросы, отредактирует главы и соберёт семейную книгу воспоминаний.
+            </p>
           </div>
-          <Link className="button button-accent" to="/sign-up?redirect=%2Fapp">
-            {t("Start with AgentFlowing")} <ArrowRight size={17} />
-          </Link>
-        </section>
+        </div>
+      )}
+      <header style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 16px" }}>
+        <button
+          type="button"
+          onClick={() => setMenuOpen(true)}
+          title="Меню и личный кабинет"
+          style={{ width: "42px", height: "42px", borderRadius: "50%", border: "none", background: "rgba(255,255,255,0.85)", display: "inline-flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}
+        >
+          <Menu size={20} />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => goToChat("")}
+          title="Новый диалог"
+          style={{ width: "42px", height: "42px", borderRadius: "50%", border: "none", background: "rgba(255,255,255,0.85)", display: "inline-flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}
+        >
+          <Plus size={20} />
+        </button>
+      </header>
+        <main style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "0 16px 12px", maxWidth: "560px", width: "100%", margin: "0 auto", gap: "10px" }}>
+          <div style={{ textAlign: "center" }}>
+            <style>{`
+
+        @keyframes botLook {
+              0%, 100% { transform: translate(0px, 0px); }
+              22% { transform: translate(-5px, -1.5px); }
+              48% { transform: translate(5px, 1.5px); }
+              74% { transform: translate(0px, -2.5px); }
+            }
+            @keyframes botBlink {
+              0%, 92%, 100% { transform: scaleY(1); }
+              96% { transform: scaleY(0.06); }
+            }
+          `}</style>
+
+          <div
+            onClick={() => goToChat("", true)}
+            title="Нажмите, чтобы поговорить голосом"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              marginBottom: "10px",
+              cursor: "pointer",
+            }}
+          >
+            <svg width="124" height="68" viewBox="0 0 124 68" fill="none">
+              <defs>
+                <filter id="pureEyeGlow" x="-30%" y="-30%" width="160%" height="160%">
+                  <feGaussianBlur stdDeviation="2.5" result="blur" />
+                  <feMerge>
+                    <feMergeNode in="blur" />
+                    <feMergeNode in="SourceGraphic" />
+                  </feMerge>
+                </filter>
+              </defs>
+
+              <g style={{ transformOrigin: "34px 28px", animation: "botBlink 4.6s infinite ease-in-out" }}>
+                <circle cx="34" cy="28" r="18" fill="#ffffff" stroke="#3b82f6" strokeWidth="4" filter="url(#pureEyeGlow)" />
+                <g style={{ animation: "botLook 6.5s infinite ease-in-out" }}>
+                  <circle cx="34" cy="28" r="8.5" fill="#1d4ed8" />
+                  <circle cx="30.5" cy="24.5" r="3" fill="#ffffff" />
+                </g>
+              </g>
+
+              <path
+                d="M 52 50 Q 62 60 72 50"
+                stroke="#3b82f6"
+                strokeWidth="4"
+                strokeLinecap="round"
+                fill="none"
+                filter="url(#pureEyeGlow)"
+              />
+
+              <g style={{ transformOrigin: "90px 28px", animation: "botBlink 4.6s infinite ease-in-out" }}>
+                <circle cx="90" cy="28" r="18" fill="#ffffff" stroke="#3b82f6" strokeWidth="4" filter="url(#pureEyeGlow)" />
+                <g style={{ animation: "botLook 6.5s infinite ease-in-out" }}>
+                  <circle cx="90" cy="28" r="8.5" fill="#1d4ed8" />
+                  <circle cx="86.5" cy="24.5" r="3" fill="#ffffff" />
+                </g>
+              </g>
+            </svg>
+          </div>
+
+          <h1 style={{ margin: "0 0 8px", fontSize: "24px", fontWeight: 700, color: "#1e293b" }}>
+            Привет! Рад тебя видеть
+          </h1>
+          <p style={{ margin: 0, fontSize: "15px", color: "#475569" }}>
+            Расскажи историю голосом или напиши — соберём её в книгу воспоминаний
+          </p>
+        </div>
+
+        <div style={{ display: "flex", flexDirection: "column", gap: "8px", margin: "20px 0" }}>
+          {quickStarters.map((item) => (
+            <button
+              key={item}
+              type="button"
+              onClick={() => goToChat(item)}
+              style={{ background: "rgba(255,255,255,0.82)", border: "1px solid rgba(255,255,255,0.95)", borderRadius: "16px", padding: "13px 16px", display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: "14.5px", color: "#1e293b", cursor: "pointer", textAlign: "left" }}
+            >
+              <span>{item}</span>
+              <Sparkles size={15} color="#6366f1" />
+            </button>
+          ))}
+        </div>
+
+        <div style={{ position: "relative" }}>
+          {plusMenuOpen && (
+          <div style={{ background: "#ffffff", borderRadius:"18px", padding: "10px", marginBottom: "10px", display: "flex", gap: "8px", boxShadow: "0 10px 30px rgba(15,23,42,0.12)" }}>
+              <button type="button" onClick={() => goToChat("Хочу добавить фото в книгу")} style={{ flex: 1, border: "none", background: "#f8fafc", borderRadius: "12px", padding: "10px", display: "flex", flexDirection: "column", alignItems: "center", gap: "6px", fontSize: "13px", cursor: "pointer" }}>
+                <ImagePlus size={20} color="#2563eb" />
+                <span>Галерея</span>
+              </button>
+              <button type="button" onClick={() => goToChat("Хочу сделать снимок для книги")} style={{ flex: 1, border: "none", background: "#f8fafc", borderRadius: "12px", padding: "10px", display: "flex", flexDirection: "column", alignItems: "center", gap: "6px", fontSize: "13px", cursor: "pointer" }}>
+                <Camera size={20} color="#2563eb" />
+                <span>Камера</span>
+              </button>
+              <button type="button" onClick={() => goToChat("Открой мою книгу воспоминаний")} style={{ flex: 1, border: "none", background: "#f8fafc", borderRadius: "12px", padding: "10px", display: "flex", flexDirection: "column", alignItems: "center", gap: "6px", fontSize: "13px", cursor: "pointer" }}>
+                <BookOpen size={20} color="#7c3aed" />
+                <span>Книга</span>
+              </button>
+            </div>
+          )}
+
+                <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "8px", }}>
+           <div style={{ background: "#ffffff", borderRadius: "24px", padding: "10px 12px", boxShadow: "0 10px 30px rgba(30,58,138,0.08)", display: "flex", flexDirection: "column", gap: "10px" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              <button type="button" onClick={() => setPlusMenuOpen((v) => !v)} title="Добавить фото или книгу" style={{ border: "none", background: "#f1f5f9", width: "36px", height: "36px", borderRadius: "50%", display: "inline-flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}>
+                <Plus size={20} />
+              </button>
+              <input
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Спросите или расскажите историю…"
+                style={{ flex: 1, border: "none", outline: "none", fontSize: "15px", background: "transparent", minWidth: 0 }}
+              />
+              <button type="button" onClick={() => goToChat(query, true)} title="Надиктовать голосом" style={{ border: "none", background: "transparent", color: "#475569", padding: "6px", cursor: "pointer" }}>
+                <Mic size={20} />
+              </button>
+              <button type="submit" title="Отправить" style={{ width: "36px", height: "36px", borderRadius: "50%", border: "none", background: "#172554", color: "#ffffff", display: "inline-flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}>
+                <ArrowUp size={18} />
+              </button>
+            </div>
+
+               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 4px 0" }}>
+
+              <button type="button" onClick={() => { setMenuOpen(false); setAboutOpen(true); }} style={{ border: "none", background: "transparent", color: "#64748b", fontSize: "12.5px", cursor: "pointer", padding: "4px" }}>
+                Как создать книгу в подарок
+              </button>
+              <button type="button" onClick={() => goToChat(query, true)} style={{ display: "inline-flex", alignItems: "center", gap: "8px", border: "none", background: "linear-gradient(135deg, #2563eb 0%, #6366f1 100%)", color: "#ffffff", borderRadius: "999px", padding: "6px 14px", fontSize: "12.5px", fontWeight: 600, cursor: "pointer" }}>
+                <span>Общаться голосом</span>
+                <AudioLines size={17} />
+               </button>
+            </div>
+       </div>
+           </form>
+        </div>
       </main>
-
-      <footer className="marketing-footer shell-width">
-        <Brand />
-        <p>{t("Open infrastructure for independent agent businesses.")}</p>
-        <span>MIT · 2026</span>
-      </footer>
     </div>
   );
 }

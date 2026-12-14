@@ -1,32 +1,44 @@
 export const PRODUCT = {
-  name: "AgentFlowing",
-  tagline: "Ship agents that earn",
-  description: "An open-source Cloudflare-native foundation for launching paid AI agent products.",
+  name: "AI Мир",
+  tagline: "Твой мир возможностей с ИИ",
+  description: "Бесплатный умный чат, русская озвучка и студия ИИ Фото в одном окне.",
 } as const;
 
 export const DEFAULT_PLANS = [
   {
     id: "free",
-    name: "Builder",
+    name: "Старт",
     monthlyPrice: 0,
-    credits: 100,
-    description: "For validating one useful agent.",
-    features: ["100 starter credits", "1 workspace", "Community support"],
+    credits: 10,
+    description: "Умный чат и русская озвучка бесплатно навсегда.",
+    features: [
+      "Бесплатный умный ИИ-чат без подписки",
+      "Бесплатная русская озвучка текста",
+      "10 кредитов в подарок (2 бесплатные картинки в ИИ Фото)",
+    ],
   },
   {
     id: "pro",
-    name: "Launch",
-    monthlyPrice: 29,
-    credits: 5_000,
-    description: "For a real agent business with paying users.",
-    features: ["5,000 monthly credits", "Unlimited agents", "Usage analytics"],
+    name: "Лайт",
+    monthlyPrice: 5,
+    credits: 200,
+    description: "Выгодный пакет кредитов для создания картинок и творчества.",
+    features: [
+      "200 кредитов на баланс (40 картинок в ИИ Фото)",
+      "Безлимитный умный чат и русская озвучка",
+      "Дешевле конкурентов в 3 раза",
+    ],
   },
   {
     id: "scale",
-    name: "Scale",
-    monthlyPrice: 99,
-    credits: 25_000,
-    description: "For teams operating several agent products.",
-    features: ["25,000 monthly credits", "Team seats", "Priority support"],
+    name: "Максимум",
+    monthlyPrice: 12,
+    credits: 700,
+    description: "Большой запас кредитов для активной работы с ИИ Фото.",
+    features: [
+      "700 кредитов на баланс (140 картинок в ИИ Фото)",
+      "Приоритетная генерация изображений",
+      "Безлимитный умный чат и русская озвучка",
+    ],
   },
 ] as const;

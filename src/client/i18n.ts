@@ -696,13 +696,93 @@ const zhCN = {
     "统计本周期内注册的账号，以及这些账号注册后至今完成了哪些操作。",
 } satisfies Record<string, string>;
 
-function normalizeLanguage(language?: string | null) {
-  return language?.toLowerCase().startsWith("zh") ? "zh-CN" : "en";
+const ruTranslation: Record<string, string> = {
+  ...adminCodesEn,
+  "Good to see you, {{name}}.": "Рады видеть вас, {{name}}.",
+  "Start a run": "Начать чат",
+  "Read the docs": "Инструкция",
+  "Available credits": "Доступные кредиты",
+  "ready to spend": "доступно для работы",
+  "Lifetime usage": "Всего использовано",
+  "credits settled": "кредитов потрачено",
+  "Published agents": "Активные инструменты",
+  "{{count}} total configured": "настроено: {{count}}",
+  "Workspace access": "Роль в пространстве",
+  "organization scoped": "доступ владельца",
+  owner: "Владелец",
+  admin: "Администратор",
+  member: "Участник",
+  free: "Бесплатный",
+  pro: "Про",
+  scale: "Бизнес",
+  grant: "бонус",
+  spend: "списание",
+  refund: "возврат",
+  "Starter credits": "Стартовые бонусы",
+  "Agent run charge": "Запрос к ИИ",
+  "LAUNCH PATH": "БЫСТРЫЙ СТАРТ",
+  "Your monetized agent foundation": "Ваше рабочее пространство AI Мир",
+  Ready: "Готово",
+  "Workspace and identity": "Аккаунт и рабочее пространство",
+  "Durable conversations": "История диалогов с ИИ",
+  "Usage enforcement": "Учёт кредитов и баланса",
+  "Connect your Stripe catalog": "Настройка тарифов и оплаты",
+  "CREDIT LEDGER": "ИСТОРИЯ БАЛАНСА",
+  "Recent activity": "Последние операции",
+  "View plans": "Посмотреть тарифы",
+  "YOUR PRODUCTS": "ВАШИ ИНСТРУМЕНТЫ",
+  Agents: "ИИ-инструменты",
+  "{{count}} configured": "настроено: {{count}}",
+  "credit / model run": "кредит за запрос",
+  "credits / model run": "кредитов за запрос",
+  Configure: "Настроить",
+  Overview: "Главная",
+  Settings: "Настройки",
+  Credits: "Кредиты",
+  "{{count}} available": "доступно: {{count}}",
+  "Upgrade plan": "Улучшить тариф",
+  "AGENT CATALOG": "КАТАЛОГ ИНСТРУМЕНТОВ",
+  "New agent": "Новый инструмент",
+  "Back to dashboard": "На главную",
+  "Back to agents": "К инструментам",
+  "Save changes": "Сохранить изменения",
+  "Saving...": "Сохранение...",
+  Status: "Статус",
+  Draft: "Черновик",
+  Archived: "В архиве",
+  Visibility: "Доступ",
+  Private: "Личный",
+  Workspace: "Рабочее пространство",
+  Public: "Публичный",
+  "Turn a question into a decision.": "Чем помочь вам сегодня?",
+  "Copy response": "Скопировать ответ",
+  "Agent is working": "ИИ готовит ответ...",
+  Message: "Сообщение",
+  "Ask the agent to research, compare, or model...": "Напишите ваш запрос или вопрос для ИИ...",
+  "AgentFlowing can make mistakes. Review important actions.": "AI Мир может допускать неточности. Проверяйте важную информацию.",
+  Completed: "Готово",
+  Running: "Выполняется",
+  Connected: "Подключено",
+  Connecting: "Подключение...",
+  "Clear conversation": "Очистить чат",
+  Billing: "Тарифы и оплата",
+  "Current plan": "Текущий тариф",
+  "API keys": "API-ключи",
+  "Knowledge files": "База знаний (файлы)",
+  Upload: "Загрузить",
+  "Sign out": "Выйти",
+};
+
+function normalizeLanguage(language?: string) {
+  const lower = language?.toLowerCase() ?? "";
+  if (lower.startsWith("zh")) return "zh-CN";
+  if (lower.startsWith("en")) return "en";
+  return "ru";
 }
 
 function detectLanguage() {
-  if (typeof window === "undefined") return "en";
-  return normalizeLanguage(window.localStorage.getItem(LANGUAGE_STORAGE_KEY) ?? navigator.language);
+  if (typeof window === "undefined") return "ru";
+  return normalizeLanguage(window.localStorage.getItem(LANGUAGE_STORAGE_KEY) ?? "ru");
 }
 
 function persistLanguage(language: string) {
@@ -713,23 +793,27 @@ function persistLanguage(language: string) {
 }
 
 void i18n.use(initReactI18next).init({
-  fallbackLng: "en",
+  fallbackLng: "ru",
   initAsync: false,
   interpolation: { escapeValue: false },
   lng: detectLanguage(),
   resources: {
+    ru: { translation: ruTranslation },
     en: { translation: adminCodesEn },
     "zh-CN": { translation: zhCN },
   },
-  supportedLngs: ["en", "zh-CN"],
+  supportedLngs: ["ru", "en", "zh-CN"],
 });
 
-persistLanguage(i18n.resolvedLanguage ?? i18n.language);
+persistLanguage(i18n.resolvedLanguage ?? "ru");
 i18n.off("languageChanged", persistLanguage);
 i18n.on("languageChanged", persistLanguage);
 
 export function localeFor(language?: string) {
-  return normalizeLanguage(language) === "zh-CN" ? "zh-CN" : "en-US";
+  const norm = normalizeLanguage(language);
+  if (norm === "zh-CN") return "zh-CN";
+  if (norm === "en") return "en-US";
+  return "ru-RU";
 }
 
 export default i18n;

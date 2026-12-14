@@ -1,63 +1,117 @@
-import { LoaderCircle } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
-import { Link, useNavigate, useParams } from "react-router-dom";
-
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { apiRequest } from "../lib/api";
-import { useWorkspace } from "../workspace";
+
+const BIOGRAPHER_PROMPT = [
+  "Ты — чуткий, тактичный и душевный семейный биограф.",
+  "Твоя задача — помочь человеку сохранить личные или семейные воспоминания в виде тёплой, красивой книги.",
+  "СТРОГИЕ ПРАВИЛА:",
+  "1) Отвечай ТОЛЬКО на чистом, грамотном русском языке. Никогда не используй китайские иероглифы, английские слова или сленг.",
+  "2) Задавай строго по ОДНОМУ простому, тёплому вопросу за один раз.",
+  "3) Никогда не упоминай SaaS, подписки, расчёты доходов и не придумывай факты, которых человек не рассказывал.",
+  "4) Когда человек ответит, мягко поддержи разговор и задай следующий уточняющий вопрос о деталях, чувствах или близких людях.",
+  "5) Когда накопится 4–5 ответов или пользователь напишет «Собери главу», напиши красивую, связную главу книги с трогательным заголовком.",
+].join(" ");
 
 export function AgentLauncherPage() {
-  const { t } = useTranslation();
-  const { agentId = "" } = useParams();
-  const { agents } = useWorkspace();
   const navigate = useNavigate();
-  const started = useRef(false);
-  const [error, setError] = useState("");
-  const selectedAgent = agents.find((item) => item.id === agentId);
+  const location = useLocation();
+  const startedRef = useRef(false);
+  const [errorMsg, setErrorMsg] = useState("");
 
   useEffect(() => {
-    if (!selectedAgent || started.current) return;
-    started.current = true;
-    void apiRequest<{ data: { id: string } }>("/api/chats", {
-      method: "POST",
-      body: JSON.stringify({ agentId: selectedAgent.id }),
-    })
-      .then(({ data }) => navigate(`/app/chats/${data.id}`, { replace: true }))
-      .catch((caught) => {
-        started.current = false;
-        setError(caught instanceof Error ? caught.message : t("Could not create a conversation"));
-      });
-  }, [navigate, selectedAgent, t]);
+    if (startedRef.current) return;
+    startedRef.current = true;
 
-  if (!selectedAgent) {
+    const params = new URLSearchParams(location.search);
+    const q = params.get("q") ?? "";
+    const voice = params.get("voice") ?? "";
+
+    void (async () => {
+      try {
+        const sessionRes = await apiRequest<{ data: { user?: { id: string } } }>("/api/session");
+        const userId = sessionRes?.data?.user?.id;
+
+        const agentsRes = await apiRequest<{ data: Array<{ id: string; slug?: string; status?: string }> }>("/api/agents");
+        const list = Array.isArray(agentsRes?.data) ? agentsRes.data : [];
+        const picked =
+          list.find((a) => a.status === "live" && a.slug === "family-biographer") ??
+          list.find((a) => a.status === "live") ??
+          list.find((a) => a.slug === "family-biographer") ??
+          list[0];
+
+        const agentId = picked?.id || (userId ? `agent_${userId}_research` : "");
+        if (!agentId) {
+          setErrorMsg("Не удалось определить личного помощника.");
+          return;
+        }
+
+        // Публикуем агента и обновляем его характер на «Личного ИИ-Биографа»
+        await apiRequest(`/api/agents/${encodeURIComponent(agentId)}`, {
+          method: "PATCH",
+          body: JSON.stringify({
+            name: "Личный ИИ-Биограф",
+            status: "live",
+            systemPrompt: BIOGRAPHER_PROMPT,
+          }),
+        }).catch(() => {});
+
+        const { data } = await apiRequest<{ data: { id: string } }>("/api/chats", {
+          method: "POST",
+          body: JSON.stringify({ agentId }),
+        });
+
+        const nextParams = new URLSearchParams();
+        if (q) nextParams.set("q", q);
+        if (voice) nextParams.set("voice", voice);
+        const queryStr = nextParams.toString();
+        const target = queryStr
+          ? `/app/chats/${encodeURIComponent(data.id)}?${queryStr}`
+          : `/app/chats/${encodeURIComponent(data.id)}`;
+        navigate(target, { replace: true });
+      } catch (err) {
+        const status = (err as { status?: number })?.status;
+        if (status === 401) {
+          const redirectBack = `${location.pathname}${location.search}`;
+          navigate(`/sign-in?redirect=${encodeURIComponent(redirectBack)}`, { replace: true });
+        } else {
+          setErrorMsg(err instanceof Error ? err.message : "Не удалось открыть беседу.");
+        }
+      }
+    })();
+  }, [location.pathname, location.search, navigate]);
+
+  if (errorMsg) {
     return (
-      <div className="route-state">
-        <strong>{t("Agent not found")}</strong>
-        <p>{t("This agent is not available in the active workspace.")}</p>
-        <Link className="button button-light" to="/app">
-          {t("Back to dashboard")}
+      <div
+        className="route-state"
+        style={{
+          background: "linear-gradient(180deg, #e8f4ff 0%, #f3efff 100%)",
+          color: "#1e293b",
+          minHeight: "100vh",
+        }}
+      >
+        <strong>Не удалось открыть беседу</strong>
+        <p>{errorMsg}</p>
+        <Link className="button button-dark" to="/">
+          На главную
         </Link>
       </div>
     );
   }
 
   return (
-    <div className="route-state">
-      <LoaderCircle className="spin" size={24} />
-      <strong>{t("Starting {{name}}", { name: selectedAgent.name })}</strong>
-      <p>{error || t("Creating a durable conversation and checking workspace access…")}</p>
-      {error && (
-        <button
-          className="button button-dark"
-          onClick={() => {
-            setError("");
-            started.current = false;
-          }}
-          type="button"
-        >
-          {t("Try again")}
-        </button>
-      )}
+    <div
+      className="route-state"
+      style={{
+        background: "linear-gradient(180deg, #e8f4ff 0%, #f3efff 100%)",
+        color: "#1e293b",
+        minHeight: "100vh",
+      }}
+    >
+      <span className="route-loader" />
+      <strong>Открываем беседу…</strong>
+      <p>Готовим помощника и страницы вашей книги</p>
     </div>
   );
 }

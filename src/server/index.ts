@@ -37,9 +37,12 @@ import { codeLogId, logEvent, requestLogPath } from "./observability";
 export { MonetizedAgent };
 
 export const app = new Hono<AppContext>();
-
 app.use("*", observeRequest);
 app.use("*", secureHeaders());
+app.use("*", async (context, next) => {
+  await next();
+  context.header("Permissions-Policy", "microphone=(self), camera=(self)");
+});
 
 app.use("/api/auth/*", async (context, next) => {
   if (context.req.method === "POST") {
@@ -79,6 +82,71 @@ app.route("/api/billing/coupons", couponRoutes);
 // only writer here. Both analytics routers must be registered before
 // `/api` + workspaceRoutes, whose catch-all `requireAuth` would answer 401 first.
 app.route("/api/analytics", analyticsRoutes);
+app.post("/api/voice/transcribe", async (context) => {
+  const auth = createAuth(context.env);
+  const sessionResult = await auth.api.getSession({ headers: context.req.raw.headers });
+  if (!sessionResult) {
+    return context.json({ error: { message: "Войдите в аккаунт для голосового ввода." } }, 401);
+  }
+
+  const formData = await context.req.formData().catch(() => null);
+  const audioFile = formData?.get("audio");
+  if (!audioFile || !(audioFile instanceof File)) {
+    return context.json({ error: { message: "Аудиофайл не получен." } }, 400);
+  }
+
+  try {
+    const buffer = await audioFile.arrayBuffer();
+    const audioBytes = [...new Uint8Array(buffer)];
+    const aiBinding = context.env.AI as unknown as {
+      run: (model: string, input: Record<string, unknown>) => Promise<{ text?: string }>;
+    };
+    const result = await aiBinding.run("@cf/openai/whisper", {
+      audio: audioBytes,
+      language: "ru",
+    });
+    return context.json({ data: { text: (result?.text ?? "").trim() } });
+  } catch (err) {
+    return context.json(
+      { error: { message: err instanceof Error ? err.message : "Ошибка распознавания речи." } },
+      500,
+    );
+  }
+});
+
+app.post("/api/media/describe", async (context) => {
+  const auth = createAuth(context.env);
+  const sessionResult = await auth.api.getSession({ headers: context.req.raw.headers });
+  if (!sessionResult) {
+    return context.json({ error: { message: "Войдите в аккаунт." } }, 401);
+  }
+
+  const formData = await context.req.formData().catch(() => null);
+  const imageFile = formData?.get("image");
+  if (!imageFile || !(imageFile instanceof File)) {
+    return context.json({ error: { message: "Фото не получено." } }, 400);
+  }
+
+  try {
+    const buffer = await imageFile.arrayBuffer();
+    const imageBytes = [...new Uint8Array(buffer)];
+    const aiBinding = context.env.AI as unknown as {
+      run: (model: string, input: Record<string, unknown>) => Promise<{ description?: string; response?: string }>;
+    };
+    const res = await aiBinding.run("@cf/llava-hf/llava-1.5-7b-hf", {
+      image: imageBytes,
+      prompt: "Describe this photo in Russian in 2-3 warm, detailed sentences: who is in the photo, what they are doing, the setting and mood.",
+      max_tokens: 220,
+    });
+    const description = (res?.description || res?.response || "").trim();
+    return context.json({ data: { description } });
+  } catch (err) {
+    return context.json(
+      { error: { message: err instanceof Error ? err.message : "Не удалось проанализировать фото." } },
+      500,
+    );
+  }
+});
 app.route("/api/files", fileRoutes);
 app.route("/api/api-keys", apiKeyRoutes);
 app.route("/api/v1", externalApiRoutes);
@@ -87,6 +155,206 @@ app.route("/api/notices", noticeRoutes);
 app.route("/api/admin/notices", adminNoticeRoutes);
 app.route("/api/admin/analytics", adminAnalyticsRoutes);
 app.route("/api/admin", adminCodeRoutes);
+app.post("/api/media/generate", async (context) => {
+  const auth = createAuth(context.env);
+  const sessionResult = await auth.api.getSession({ headers: context.req.raw.headers });
+  if (!sessionResult) {
+    return context.json({ error: { message: "Войдите в аккаунт, чтобы создавать изображения." } }, 401);
+  }
+
+  const body = await context.req
+    .json<{ mode?: string; prompt?: string; sourceImage?: string | null }>()
+    .catch(() => ({}));
+
+    const mode = body.mode === "video" ? "video" : body.mode === "voice" ? "voice" : "photo";
+
+  const userPrompt = (body.prompt ?? "").trim();
+  if (!userPrompt && !body.sourceImage) {
+    return context.json({ error: { message: "Введите описание или прикрепите исходное фото." } }, 400);
+  }
+
+  if (mode === "video") {
+    return context.json({
+      data: {
+        message:
+          "Генерация видео в реальном времени находится в стадии подключения. Пока вы можете создавать подробные сценарии и раскадровки в основном чате AI Мир!",
+      },
+    });
+  }
+
+  const workspace = await resolveWorkspace({
+    env: context.env,
+    userId: sessionResult.user.id,
+    userName: sessionResult.user.name,
+    activeOrganizationId: sessionResult.session.activeOrganizationId,
+  });
+
+    const cost = mode === "voice" ? 3 : 5;
+
+  const balanceRow = await context.env.DB.prepare(
+    `SELECT COALESCE(SUM(delta), 0) AS balance FROM credit_ledger WHERE organization_id = ?`,
+  )
+    .bind(workspace.organization.id)
+    .first<{ balance: number }>();
+
+  const currentBalance = Number(balanceRow?.balance ?? 0);
+  if (currentBalance < cost) {
+    return context.json(
+      {
+        error: {
+          message: `Недостаточно кредитов (доступно: ${currentBalance}, требуется: ${cost}). Пополните баланс в разделе «Тарифы».`,
+        },
+      },
+      402,
+    );
+  }
+
+    if (mode === "voice") {
+    try {
+      const ttsBinding = context.env.AI as unknown as {
+        run: (model: string, input: Record<string, unknown>) => Promise<unknown>;
+      };
+       const audioRes = (await ttsBinding.run("@cf/deepgram/aura-1", {
+        text: userPrompt,
+      })) as { audio?: string } | ReadableStream | ArrayBuffer | Uint8Array;
+   let audioUrl = "";
+
+  if (audioRes && typeof audioRes === "object" && "audio" in audioRes && typeof audioRes.audio === "string") {
+     audioUrl = `data:audio/wav;base64,${audioRes.audio}`;
+  
+      } else if (audioRes instanceof ReadableStream || audioRes instanceof Uint8Array || audioRes instanceof ArrayBuffer) {
+        const buffer =
+          audioRes instanceof ReadableStream
+            ? await new Response(audioRes).arrayBuffer()
+            : audioRes instanceof Uint8Array
+              ? audioRes.buffer
+              : audioRes;
+        const bytes = new Uint8Array(buffer);
+        let binary = "";
+        for (let i = 0; i < bytes.byteLength; i += 1) {
+          binary += String.fromCharCode(bytes[i]);
+        }
+         audioUrl = `data:audio/wav;base64,${btoa(binary)}`;
+
+      }
+
+      if (!audioUrl) {
+        return context.json({ error: { message: "Не удалось озвучить текст. Попробуйте сократить фразу." } }, 502);
+      }
+
+      const ledgerId = `ledger_voice_${crypto.randomUUID()}`;
+      await context.env.DB.prepare(
+        `INSERT INTO credit_ledger
+         (id, organization_id, delta, type, idempotency_key, description,
+          reference_type, reference_id, created_at)
+         VALUES (?, ?, ?, 'spend', ?, 'ИИ Озвучка', 'media', ?, unixepoch())`,
+      )
+        .bind(ledgerId, workspace.organization.id, -cost, ledgerId, ledgerId)
+        .run();
+
+      return context.json({
+        data: {
+          url: audioUrl,
+          message: `Озвучка готова! Списано ${cost} кредита.`,
+        },
+      });
+    } catch (err) {
+      return context.json(
+        {
+          error: {
+            message: err instanceof Error ? `Ошибка озвучки: ${err.message}` : "Не удалось озвучить текст.",
+          },
+        },
+        500,
+      );
+    }
+  }
+
+const aiBinding = context.env.AI as unknown as {
+    run: (model: string, input: Record<string, unknown>) => Promise<unknown>;
+  };
+
+  let englishPrompt = userPrompt || "High quality artistic photo enhancement, vibrant lighting, 4k";
+  if (userPrompt) {
+    try {
+      const translated = (await aiBinding.run("@cf/meta/llama-3.1-8b-instruct", {
+        messages: [
+          {
+            role: "system",
+            content:
+              "Convert the user's Russian image request into a precise, vivid English prompt for Flux image generation. Describe the main subject, appearance, style, and mood clearly (for example, 'баба яга' = 'scary old Slavic folklore witch with crooked nose and wild gray hair in a dark mystical forest'). Focus strictly on what the user asked for. Return ONLY the English prompt.",
+
+          },
+          { role: "user", content: userPrompt },
+        ],
+      })) as { response?: string };
+      if (translated?.response?.trim()) {
+        englishPrompt = translated.response.trim();
+      }
+    } catch {
+      // Fallback to original prompt if translation step fails
+    }
+  }
+
+  try {
+    const rawResult = await aiBinding.run("@cf/black-forest-labs/flux-1-schnell", {
+      prompt: englishPrompt,
+      steps: 4,
+    });
+
+    let dataUrl = "";
+    if (rawResult && typeof rawResult === "object" && "image" in rawResult && typeof (rawResult as { image?: unknown }).image === "string") {
+      dataUrl = `data:image/jpeg;base64,${(rawResult as { image: string }).image}`;
+    } else if (rawResult instanceof ReadableStream || rawResult instanceof Uint8Array || rawResult instanceof ArrayBuffer) {
+      const buffer =
+        rawResult instanceof ReadableStream
+          ? await new Response(rawResult).arrayBuffer()
+          : rawResult instanceof Uint8Array
+            ? rawResult.buffer
+            : rawResult;
+      const bytes = new Uint8Array(buffer);
+      let binary = "";
+      for (let i = 0; i < bytes.byteLength; i += 1) {
+        binary += String.fromCharCode(bytes[i]);
+      }
+      dataUrl = `data:image/png;base64,${btoa(binary)}`;
+    }
+
+    if (!dataUrl) {
+      return context.json({ error: { message: "Нейросеть не вернула изображение. Попробуйте изменить описание." } }, 502);
+    }
+
+    const ledgerId = `ledger_photo_${crypto.randomUUID()}`;
+    await context.env.DB.prepare(
+      `INSERT INTO credit_ledger
+       (id, organization_id, delta, type, idempotency_key, description,
+        reference_type, reference_id, created_at)
+       VALUES (?, ?, ?, 'spend', ?, 'ИИ Фото и Картинки', 'media', ?, unixepoch())`,
+    )
+      .bind(ledgerId, workspace.organization.id, -cost, ledgerId, ledgerId)
+      .run();
+
+    return context.json({
+      data: {
+        url: dataUrl,
+        message: `Готово! Списано ${cost} кредитов.`,
+      },
+    });
+  } catch (err) {
+    return context.json(
+      {
+        error: {
+          message:
+            err instanceof Error
+              ? `Ошибка генерации: ${err.message}`
+              : "Не удалось создать изображение. Попробуйте ещё раз.",
+        },
+      },
+      500,
+    );
+  }
+});
+
 app.route("/api", workspaceRoutes);
 
 app.all("/agents/*", async (context) => {

@@ -358,3 +358,5 @@ Do not report vulnerabilities in public issues. Follow [SECURITY.md](SECURITY.md
 [MIT](LICENSE) © 2026 AgentFlowing contributors.
 
 AgentFlowing is a clean-room implementation inspired by common SaaS architecture patterns. It contains no ShipAny source code or proprietary assets.
+
+<!-- AI Mir deploy trigger -->
